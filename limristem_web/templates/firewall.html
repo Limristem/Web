@@ -1,0 +1,1162 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Firewall') }}{% endblock %}
+{% block content %}
+
+<!-- Status & Global Controls -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase fw-bold mb-2">{{ _('Status') }}</div>
+                {% if status.installed %}
+                    {% if status.active %}
+                    <div class="fs-4 fw-bold text-success"><i class="fas fa-shield-alt me-1"></i>{{ _('Active') }}</div>
+                    {% else %}
+                    <div class="fs-4 fw-bold text-warning"><i class="fas fa-shield-alt me-1"></i>{{ _('Inactive') }}</div>
+                    {% endif %}
+                    <div class="small text-muted mt-2">
+                        {{ _('Default policy') }}: {{ _('In') }} <code>{{ status.default_incoming or '?' }}</code> · {{ _('Out') }} <code>{{ status.default_outgoing or '?' }}</code><br>
+                        {{ _('Logging') }}: <code>{{ status.logging or '—' }}</code><br>
+                        {{ _('Protected ports') }}:
+                        {% for p in protected_ports %}
+                        <code class="me-1">{{ p }}</code>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="fs-5 fw-bold text-danger"><i class="fas fa-exclamation-circle me-1"></i>{{ _('UFW not installed') }}</div>
+                    <p class="small text-muted mb-2">{{ _('Install UFW to manage firewall rules from the panel and REST API.') }}</p>
+                    {% if is_superadmin %}
+                    <button type="button" class="btn btn-primary btn-sm" id="installUfwBtn">
+                        <i class="fas fa-download me-1"></i>{{ _('Install UFW') }}
+                    </button>
+                    {% else %}
+                    <p class="small text-muted mb-0">{{ _('Contact a superadmin to install UFW.') }}</p>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm border h-100">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    {% if g.can('firewall.write') %}
+                    <button type="button" class="btn btn-success btn-sm js-fw-simple-action"
+                            data-url="{{ url_for('firewall_enable') }}"
+                            {% if not status.installed %}disabled{% endif %}>
+                        <i class="fas fa-power-off me-1"></i>{{ _('Enable UFW') }}
+                    </button>
+                    {% if is_superadmin %}
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#disableFwModal"
+                            {% if not status.installed %}disabled{% endif %}>
+                        <i class="fas fa-ban me-1"></i>{{ _('Disable') }}
+                    </button>
+                    {% endif %}
+                    <button type="button" class="btn btn-outline-primary btn-sm js-fw-simple-action"
+                            data-url="{{ url_for('firewall_bootstrap') }}"
+                            title="SSH/80/443/4316/8016"
+                            {% if not status.installed %}disabled{% endif %}>
+                        <i class="fas fa-magic me-1"></i>{{ _('Bootstrap base rules') }}
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm js-fw-simple-action"
+                            data-url="{{ url_for('firewall_sync_rules') }}"
+                            {% if not status.installed %}disabled{% endif %}>
+                        <i class="fas fa-sync-alt me-1"></i>{{ _('Import Live Rules') }}
+                    </button>
+                    {% endif %}
+                    {% if g.can('api_tokens.write') %}
+                    <a href="{{ url_for('api_tokens_page') }}" class="btn btn-light border btn-sm ms-auto">
+                        <i class="fas fa-key me-1"></i>{{ _('API Tokens') }}
+                    </a>
+                    {% endif %}
+                </div>
+
+                {% if g.can('firewall.write') and status.installed %}
+                <div class="row g-3 pt-2 border-top">
+                    <div class="col-md-7">
+                        <form id="fwDefaultsForm" data-custom-ajax="1" class="row g-2 align-items-end">
+                            <div class="col-5">
+                                <label class="form-label small fw-bold mb-1">{{ _('Default Incoming') }}</label>
+                                <select name="incoming" class="form-select form-select-sm">
+                                    {% for pol in ('deny', 'allow', 'reject') %}
+                                    <option value="{{ pol }}" {% if status.default_incoming == pol %}selected{% endif %}>{{ pol }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label small fw-bold mb-1">{{ _('Default Outgoing') }}</label>
+                                <select name="outgoing" class="form-select form-select-sm">
+                                    {% for pol in ('allow', 'deny', 'reject') %}
+                                    <option value="{{ pol }}" {% if status.default_outgoing == pol %}selected{% endif %}>{{ pol }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-2 d-grid">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Save') }}</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-5">
+                        <form id="fwLoggingForm" data-custom-ajax="1" class="row g-2 align-items-end">
+                            <div class="col-8">
+                                <label class="form-label small fw-bold mb-1">{{ _('UFW Logging Level') }}</label>
+                                <select name="level" class="form-select form-select-sm">
+                                    {% for lvl in ('off', 'low', 'medium', 'high', 'full') %}
+                                    <option value="{{ lvl }}" {% if status.logging == lvl %}selected{% endif %}>{{ lvl }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-4 d-grid">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Save') }}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-white small text-muted">
+                {{ _('Backend:') }} <strong>UFW</strong> (nftables/iptables). {{ _('IPv4 and IPv6 sources supported.') }}
+                {{ _('REST:') }} <code>/api/v1/firewall/*</code> · {{ _('CLI:') }} <code>flask firewall --help</code>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Rule Form -->
+{% if g.can('firewall.write') and status.installed %}
+<div class="card shadow-sm border mb-4">
+    <div class="card-header bg-white fw-bold">
+        <i class="fas fa-plus-circle text-primary me-1"></i>{{ _('Add rule') }}
+    </div>
+    <div class="card-body">
+        <form id="fwCreateRuleForm" data-custom-ajax="1" novalidate>
+            <div class="row g-3 align-items-start mb-3">
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold" for="createRuleAction">{{ _('Action') }}</label>
+                    <select name="action" id="createRuleAction" class="form-select form-select-sm">
+                        <option value="allow">allow</option>
+                        <option value="deny">deny</option>
+                        <option value="reject">reject</option>
+                        <option value="limit">limit</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold" for="createRuleDirection">{{ _('Direction') }}</label>
+                    <select name="direction" id="createRuleDirection" class="form-select form-select-sm">
+                        <option value="in" selected>{{ _('In') }} (in)</option>
+                        <option value="out">{{ _('Out') }} (out)</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-6">
+                    <label class="form-label small fw-bold" for="createRuleProtocol">{{ _('Protocol') }}</label>
+                    <select name="protocol" id="createRuleProtocol" class="form-select form-select-sm">
+                        <option value="tcp" selected>tcp</option>
+                        <option value="udp">udp</option>
+                        <option value="any">any</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label small fw-bold d-flex justify-content-between align-items-center" for="createRulePort">
+                        <span>{{ _('Port') }}</span>
+                        <span class="badge bg-light text-muted border fw-normal" id="createPortBadge">{{ _('any') }}</span>
+                    </label>
+                    <input type="text" name="port" id="createRulePort" class="form-control form-control-sm font-monospace" placeholder="80 | 8000:8100">
+                    <div class="form-text small" id="createPortHint">{{ _('Empty = all ports. Range uses colon (e.g. 8000:8100).') }}</div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label small fw-bold" for="createRulePosition">{{ _('Priority') }}</label>
+                    <input type="number" name="position" id="createRulePosition" class="form-control form-control-sm" min="1" max="9999" placeholder="{{ _('auto (append)') }}">
+                    <div class="form-text small">{{ _('Insert at UFW position N (1–9999).') }}</div>
+                </div>
+            </div>
+
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold" for="createRuleFamily">{{ _('IP Version') }}</label>
+                    <select name="ip_family" id="createRuleFamily" class="form-select form-select-sm">
+                        <option value="both" selected>{{ _('IPv4 + IPv6') }}</option>
+                        <option value="ipv4">IPv4</option>
+                        <option value="ipv6">IPv6</option>
+                    </select>
+                </div>
+                <div class="col-lg-5 col-md-8">
+                    <label class="form-label small fw-bold d-flex justify-content-between align-items-center" for="createRuleSource">
+                        <span id="createSourceLabel"><i class="fas fa-sign-in-alt text-primary me-1"></i>{{ _('Source (IPv4 / IPv6 / CIDR)') }}</span>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal" id="createSourceBadge">any</span>
+                    </label>
+                    <input type="text" name="source" id="createRuleSource" class="form-control form-control-sm font-monospace" value="any" required autocomplete="off" spellcheck="false"
+                           placeholder="any | {{ (client_ipv4 ~ '/32') if client_ipv4 else 'x.x.x.x/32' }} | {{ (client_ipv6 ~ '/128') if client_ipv6 else 'xxxx::/64' }}">
+                    <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                        <span class="small text-muted me-1">{{ _('Masks:') }}</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="any">any</button>
+                        {% if client_ipv4 %}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="my_v4_32" title="{{ client_ipv4 }}/32">{{ _('My IP') }} /32</button>
+                        {% endif %}
+                        {% if client_ipv6 %}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="my_v6_128" title="{{ client_ipv6 }}/128">{{ _('My IP') }} /128</button>
+                        {% endif %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="v4_24">IPv4 /24</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="v4_32">IPv4 /32</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="v6_64">IPv6 /64</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="createRuleSource" data-family-target="createRuleFamily" data-preset="v6_128">IPv6 /128</button>
+                    </div>
+                    <div class="small mt-1" id="createSourceFeedback"></div>
+                </div>
+                <div class="col-lg-3 col-md-8">
+                    <label class="form-label small fw-bold" for="createRuleComment">{{ _('Comment') }}</label>
+                    <input type="text" name="comment" id="createRuleComment" class="form-control form-control-sm" maxlength="120" placeholder="{{ _('optional') }}">
+                </div>
+                <div class="col-lg-2 col-md-4 d-grid pt-lg-4 mt-lg-2">
+                    <button type="submit" id="createRuleSubmitBtn" class="btn btn-sm btn-primary fw-bold">
+                        <i class="fas fa-plus me-1"></i>{{ _('Add Rule') }}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Unified Firewall Rules List -->
+<div class="card shadow-sm border">
+    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span><i class="fas fa-shield-alt text-primary me-1"></i>{{ _('Firewall Rules') }}</span>
+        <div class="d-flex align-items-center gap-2">
+            {% if g.can('firewall.write') and status.installed and untracked_count > 0 %}
+            <button type="button" class="btn btn-sm btn-outline-primary js-fw-simple-action"
+                    data-url="{{ url_for('firewall_sync_rules') }}">
+                <i class="fas fa-file-import me-1"></i>{{ _('Import Live Rules') }} ({{ untracked_count }})
+            </button>
+            {% endif %}
+            <span class="badge bg-secondary">{{ unified_rules|length }}</span>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-3">#</th>
+                    <th>{{ _('Enabled') }}</th>
+                    <th>{{ _('Action') }}</th>
+                    <th>{{ _('Direction') }}</th>
+                    <th>{{ _('Proto') }}</th>
+                    <th>{{ _('Port') }}</th>
+                    <th>{{ _('Source / Destination') }}</th>
+                    <th>{{ _('Comment') }}</th>
+                    <th class="text-end pe-3">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in unified_rules %}
+                <tr class="{% if not r.enabled %}table-light text-muted{% endif %}">
+                    <td class="ps-3 small text-muted font-monospace text-nowrap">
+                        {% if r.ufw_number is not none %}
+                            #{{ r.ufw_number }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if r.origin == 'panel' %}
+                            {% if g.can('firewall.write') %}
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input js-fw-toggle" type="checkbox" role="switch"
+                                       data-rule-id="{{ r.id }}"
+                                       {% if r.enabled %}checked{% endif %}
+                                       title="{{ _('Toggle Rule') }}">
+                            </div>
+                            {% else %}
+                            <span class="badge {% if r.enabled %}bg-success{% else %}bg-secondary{% endif %}">{{ _('On') if r.enabled else _('Off') }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle fw-normal">{{ _('Live') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-nowrap">
+                        {% if r.action == 'allow' %}
+                        <span class="badge bg-success">allow</span>
+                        {% elif r.action == 'limit' %}
+                        <span class="badge bg-info text-dark">limit</span>
+                        {% elif r.action == 'deny' %}
+                        <span class="badge bg-danger">deny</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">{{ r.action }}</span>
+                        {% endif %}
+                        {% if r.protected %}
+                        <span class="badge bg-light text-primary border ms-1" title="{{ _('Protected port') }}"><i class="fas fa-lock"></i></span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ r.direction }}</span></td>
+                    <td><code>{{ r.protocol }}</code></td>
+                    <td><code>{{ r.port or 'any' }}</code></td>
+                    <td class="font-monospace small">
+                        {% if r.direction == 'out' %}
+                        <span class="text-warning me-1" title="{{ _('Destination') }}"><i class="fas fa-arrow-right"></i></span>
+                        {% else %}
+                        <span class="text-primary me-1" title="{{ _('Source') }}"><i class="fas fa-arrow-left"></i></span>
+                        {% endif %}
+                        <span>{{ r.source_display }}</span>
+                        {% if r.ip_family == 'IPv6' %}
+                        <span class="badge bg-dark bg-opacity-10 text-dark border ms-1 font-sans fw-normal">IPv6</span>
+                        {% elif r.ip_family == 'IPv4' %}
+                        <span class="badge bg-light text-muted border ms-1 font-sans fw-normal">IPv4</span>
+                        {% endif %}
+                        {% if r.enabled and status.installed and not r.in_ufw %}
+                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle ms-1 font-sans fw-normal">{{ _('Not in UFW') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ r.comment or '—' }}</td>
+                    <td class="text-end pe-3 text-nowrap">
+                        {% if g.can('firewall.write') %}
+                            {% if r.origin == 'panel' %}
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1 js-fw-edit-btn"
+                                    data-rule-id="{{ r.id }}" title="{{ _('Edit Rule') }}">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger js-fw-delete-btn"
+                                    data-rule-id="{{ r.id }}"
+                                    data-rule-label="#{{ r.id }} {{ r.action }} {{ r.direction }} {{ r.port or 'any' }}/{{ r.protocol }} ({{ r.source_display }})"
+                                    data-protected="{{ '1' if r.protected else '0' }}"
+                                    title="{{ _('Delete Rule') }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1 js-fw-sys-edit-btn"
+                                    data-number="{{ r.ufw_number }}"
+                                    data-action="{{ r.action }}"
+                                    data-direction="{{ r.direction }}"
+                                    data-ip-family="{{ 'ipv6' if r.ipv6 else 'ipv4' }}"
+                                    data-protocol="{{ r.protocol }}"
+                                    data-port="{{ r.port }}"
+                                    data-source="{{ r.source }}"
+                                    data-comment="{{ r.comment }}"
+                                    title="{{ _('Edit Rule') }}">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger js-fw-sys-delete-btn"
+                                    data-number="{{ r.ufw_number }}"
+                                    data-label="[#{{ r.ufw_number }}] {{ r.action }} {{ r.direction }} {{ r.port or 'any' }}/{{ r.protocol }} ({{ r.source_display }})"
+                                    data-protected="{{ '1' if r.protected else '0' }}"
+                                    title="{{ _('Delete Rule') }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted py-4">{{ _('No firewall rules configured yet.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit Rule Modal -->
+<div class="modal fade" id="editRuleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold"><i class="fas fa-pen text-primary me-2"></i>{{ _('Edit Firewall Rule') }} <span id="editRuleIdBadge" class="badge bg-secondary ms-1"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="fwEditRuleForm" data-custom-ajax="1" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="editRuleId">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold" for="editRuleAction">{{ _('Action') }}</label>
+                            <select name="action" id="editRuleAction" class="form-select">
+                                <option value="allow">allow</option>
+                                <option value="deny">deny</option>
+                                <option value="reject">reject</option>
+                                <option value="limit">limit</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold" for="editRuleDirection">{{ _('Direction') }}</label>
+                            <select name="direction" id="editRuleDirection" class="form-select">
+                                <option value="in">{{ _('In') }} (in)</option>
+                                <option value="out">{{ _('Out') }} (out)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold" for="editRuleProtocol">{{ _('Protocol') }}</label>
+                            <select name="protocol" id="editRuleProtocol" class="form-select">
+                                <option value="tcp">tcp</option>
+                                <option value="udp">udp</option>
+                                <option value="any">any</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold" for="editRulePosition">{{ _('Priority') }}</label>
+                            <input type="number" name="position" id="editRulePosition" class="form-control" min="1" max="9999" placeholder="{{ _('auto (append)') }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold" for="editRuleFamily">{{ _('IP Version') }}</label>
+                            <select name="ip_family" id="editRuleFamily" class="form-select">
+                                <option value="ipv4">IPv4</option>
+                                <option value="ipv6">IPv6</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold d-flex justify-content-between align-items-center" for="editRulePort">
+                                <span>{{ _('Port') }}</span>
+                                <span class="badge bg-light text-muted border fw-normal" id="editPortBadge">{{ _('any') }}</span>
+                            </label>
+                            <input type="text" name="port" id="editRulePort" class="form-control font-monospace" placeholder="80 | 8000:8100">
+                            <div class="form-text small" id="editPortHint">{{ _('Empty = all ports. Range uses colon (e.g. 8000:8100).') }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold" for="editRuleComment">{{ _('Comment') }}</label>
+                            <input type="text" name="comment" id="editRuleComment" class="form-control" maxlength="120">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold d-flex justify-content-between align-items-center" for="editRuleSource">
+                                <span id="editSourceLabel"><i class="fas fa-sign-in-alt text-primary me-1"></i>{{ _('Source (IPv4 / IPv6 / CIDR)') }}</span>
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal" id="editSourceBadge">any</span>
+                            </label>
+                            <input type="text" name="source" id="editRuleSource" class="form-control font-monospace" required autocomplete="off" spellcheck="false"
+                                   placeholder="any | {{ (client_ipv4 ~ '/32') if client_ipv4 else 'x.x.x.x/32' }} | {{ (client_ipv6 ~ '/128') if client_ipv6 else 'xxxx::/64' }}">
+                            <div class="d-flex flex-wrap align-items-center gap-1 mt-2">
+                                <span class="small text-muted me-1">{{ _('Masks:') }}</span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="any">any</button>
+                                {% if client_ipv4 %}
+                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="my_v4_32" title="{{ client_ipv4 }}/32">{{ _('My IP') }} /32</button>
+                                {% endif %}
+                                {% if client_ipv6 %}
+                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="my_v6_128" title="{{ client_ipv6 }}/128">{{ _('My IP') }} /128</button>
+                                {% endif %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="v4_24">IPv4 /24</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="v4_32">IPv4 /32</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="v6_64">IPv6 /64</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ip-preset" data-target="editRuleSource" data-family-target="editRuleFamily" data-preset="v6_128">IPv6 /128</button>
+                            </div>
+                            <div class="small mt-1" id="editSourceFeedback"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-bold">{{ _('Save Changes') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Panel Rule Modal -->
+<div class="modal fade" id="deleteRuleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger bg-opacity-10">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-trash me-2"></i>{{ _('Delete Firewall Rule') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">{{ _('Delete this rule from UFW and the panel?') }}</p>
+                <div class="p-2 bg-light border rounded font-monospace small" id="deleteRuleSummary"></div>
+                <div id="deleteRuleProtWarn" class="alert alert-warning small mt-3 mb-0 d-none">
+                    <i class="fas fa-exclamation-triangle me-1"></i>{{ _('This rule protects an SSH or panel port. Deleting it may lock you out.') }}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-danger fw-bold" id="confirmDeleteRuleBtn">{{ _('Delete') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Live System Rule Modal -->
+<div class="modal fade" id="deleteSystemRuleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger bg-opacity-10">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-trash me-2"></i>{{ _('Delete Live Rule') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">{{ _('Remove this rule directly from live UFW?') }}</p>
+                <div class="p-2 bg-light border rounded font-monospace small" id="deleteSysRuleSummary"></div>
+                <div id="deleteSysRuleProtWarn" class="alert alert-warning small mt-3 mb-0 d-none">
+                    <i class="fas fa-exclamation-triangle me-1"></i>{{ _('This rule protects an SSH or panel port. Deleting it may lock you out.') }}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-danger fw-bold" id="confirmDeleteSysRuleBtn">{{ _('Delete') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anti-lockout Override Modal -->
+<div class="modal fade" id="lockoutConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning bg-opacity-25">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-shield-alt text-danger me-2"></i>{{ _('Anti-Lockout Confirmation') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning border-0 small mb-3" id="lockoutWarningText"></div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="lockoutConfirmCheckbox">
+                    <label class="form-check-label small fw-bold" for="lockoutConfirmCheckbox">
+                        {{ _('I understand the lockout risk and want to proceed anyway.') }}
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-danger fw-bold" id="lockoutProceedBtn" disabled>{{ _('Override & Proceed') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Disable Firewall Modal (Superadmin) -->
+{% if is_superadmin %}
+<div class="modal fade" id="disableFwModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger bg-opacity-10">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-exclamation-triangle me-2"></i>{{ _('Disable Firewall') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">{{ _('Disable the firewall? This exposes all services.') }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-danger fw-bold" id="confirmDisableFwBtn">{{ _('Disable') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Optional UFW Installer Modal -->
+<div class="modal fade" id="ufwInstallModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fas fa-terminal me-2"></i>{{ _('Installing UFW') }}</h5>
+            </div>
+            <div class="modal-body bg-dark">
+                <pre id="ufwInstallLog" class="text-light small mb-0" style="max-height:360px;overflow-y:auto;white-space:pre-wrap;"></pre>
+            </div>
+            <div class="modal-footer">
+                <span id="ufwInstallStatus" class="small text-muted me-auto"></span>
+                <button type="button" class="btn btn-primary" id="ufwInstallDoneBtn" disabled>{{ _('Reload Page') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const RULES = {{ (rules_json or []) | tojson }};
+    const editModalEl = document.getElementById('editRuleModal');
+    const editModal = editModalEl ? bootstrap.Modal.getOrCreateInstance(editModalEl) : null;
+    const delModalEl = document.getElementById('deleteRuleModal');
+    const delModal = delModalEl ? bootstrap.Modal.getOrCreateInstance(delModalEl) : null;
+    const delSysModalEl = document.getElementById('deleteSystemRuleModal');
+    const delSysModal = delSysModalEl ? bootstrap.Modal.getOrCreateInstance(delSysModalEl) : null;
+    const lockoutModalEl = document.getElementById('lockoutConfirmModal');
+    const lockoutModal = lockoutModalEl ? bootstrap.Modal.getOrCreateInstance(lockoutModalEl) : null;
+    const lockoutCb = document.getElementById('lockoutConfirmCheckbox');
+    const lockoutProceedBtn = document.getElementById('lockoutProceedBtn');
+    const lockoutText = document.getElementById('lockoutWarningText');
+
+    let pendingLockoutRetry = null;
+    if (lockoutCb && lockoutProceedBtn) {
+        lockoutCb.addEventListener('change', () => { lockoutProceedBtn.disabled = !lockoutCb.checked; });
+        lockoutProceedBtn.addEventListener('click', () => {
+            if (!lockoutCb.checked || !pendingLockoutRetry) return;
+            const fn = pendingLockoutRetry;
+            pendingLockoutRetry = null;
+            lockoutModal.hide();
+            fn();
+        });
+    }
+
+    async function fwPostJson(url, payload, onSuccessReload = true) {
+        try {
+            const res = await window.LimristemAjax.fetchWithCsrf(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(payload || {})
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 409 && data && data.needs_lockout_confirm) {
+                if (lockoutModal && lockoutText && lockoutCb && lockoutProceedBtn) {
+                    lockoutText.textContent = data.error || data.message || '';
+                    lockoutCb.checked = false;
+                    lockoutProceedBtn.disabled = true;
+                    pendingLockoutRetry = () => fwPostJson(url, { ...(payload || {}), force_lockout: true }, onSuccessReload);
+                    lockoutModal.show();
+                } else {
+                    window.LimristemAjax.showToast(data.error || 'Lockout warning', 'warning');
+                }
+                return { ok: false, pending: true };
+            }
+            if (res.ok && data.ok) {
+                if (onSuccessReload) {
+                    window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Done.' }]);
+                    window.location.reload();
+                } else {
+                    window.LimristemAjax.showToast(data.message || 'Done.', 'success');
+                }
+                return { ok: true, data };
+            }
+            window.LimristemAjax.showToast(data.error || data.message || `Error (HTTP ${res.status})`, 'danger');
+            return { ok: false, data };
+        } catch (err) {
+            window.LimristemAjax.showToast('Network error: ' + err, 'danger');
+            return { ok: false };
+        }
+    }
+
+    function formToObject(form) {
+        const obj = {};
+        new FormData(form).forEach((v, k) => { obj[k] = v; });
+        return obj;
+    }
+
+    // Simple global actions (enable / bootstrap / sync)
+    document.querySelectorAll('.js-fw-simple-action').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            await fwPostJson(btn.dataset.url, {});
+            btn.disabled = false;
+        });
+    });
+
+    // Disable firewall (superadmin modal)
+    const confirmDisableBtn = document.getElementById('confirmDisableFwBtn');
+    if (confirmDisableBtn) {
+        confirmDisableBtn.addEventListener('click', async () => {
+            confirmDisableBtn.disabled = true;
+            await fwPostJson("{{ url_for('firewall_disable') }}", {});
+            confirmDisableBtn.disabled = false;
+        });
+    }
+
+    // Default policies & logging
+    const defaultsForm = document.getElementById('fwDefaultsForm');
+    if (defaultsForm) {
+        defaultsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            fwPostJson("{{ url_for('firewall_set_defaults') }}", formToObject(defaultsForm));
+        });
+    }
+    const loggingForm = document.getElementById('fwLoggingForm');
+    if (loggingForm) {
+        loggingForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            fwPostJson("{{ url_for('firewall_set_logging') }}", formToObject(loggingForm));
+        });
+    }
+
+    // ---------- Live IPv4 / IPv6 / CIDR & Port Validator ----------
+    const IP_I18N = {
+        srcLabel: {{ _('Source (IPv4 / IPv6 / CIDR)') | tojson }},
+        dstLabel: {{ _('Destination (IPv4 / IPv6 / CIDR)') | tojson }},
+        anyLabel: {{ _('Matches all IPv4 and IPv6 addresses.') | tojson }},
+        validV4: {{ _('Valid IPv4 address') | tojson }},
+        validV4Cidr: {{ _('Valid IPv4 CIDR') | tojson }},
+        validV6: {{ _('Valid IPv6 address') | tojson }},
+        validV6Cidr: {{ _('Valid IPv6 CIDR') | tojson }},
+        normPrefix: {{ _('Normalized:') | tojson }},
+        invalidBadge: {{ _('Invalid') | tojson }},
+        anyPort: {{ _('any') | tojson }},
+        singlePort: {{ _('port') | tojson }},
+        rangePort: {{ _('range') | tojson }},
+        emptyErr: {{ _("Enter an IPv4/IPv6 address, CIDR range, or 'any'.") | tojson }},
+        spaceErr: {{ _("Enter a single IP address or CIDR (or 'any'), without spaces or commas.") | tojson }},
+        bracketErr: {{ _('Remove brackets — enter only the IPv6 address or CIDR.') | tojson }},
+        slashErr: {{ _("Too many '/' characters — use a single CIDR prefix.") | tojson }},
+        missingHostErr: {{ _("Missing IP address before '/mask'.") | tojson }},
+        maskNanErr: {{ _("CIDR mask after '/' must be a number (IPv4: 0-32, IPv6: 0-128).") | tojson }},
+        v4MaskRangeErr: {{ _('IPv4 mask must be between /0 and /32.') | tojson }},
+        v6MaskRangeErr: {{ _('IPv6 mask must be between /0 and /128.') | tojson }},
+        v4OctetCountErr: {{ _('IPv4 requires exactly 4 octets (e.g. 203.0.113.10).') | tojson }},
+        v4OctetNanErr: {{ _('IPv4 octets must be numbers from 0 to 255.') | tojson }},
+        v4LeadZeroErr: {{ _('Remove leading zeros from IPv4 octets.') | tojson }},
+        v4OctetMaxErr: {{ _('Each IPv4 octet must be between 0 and 255.') | tojson }},
+        v4PortAttachErr: {{ _("Remove ':port' here — enter the port in the Port field.") | tojson }},
+        v6DoubleErr: {{ _("IPv6 can contain '::' only once.") | tojson }},
+        v6BadErr: {{ _('Invalid IPv6 address (e.g. 2001:db8::1 or 2001:db8::/32).') | tojson }},
+        portRangeDashErr: {{ _("Use ':' for port ranges (e.g. 8000:8100).") | tojson }},
+        portBadErr: {{ _('Enter a port (1-65535) or range (start:end), or leave empty for any.') | tojson }},
+        portEmptyHint: {{ _('Empty = all ports. Range uses colon (e.g. 8000:8100).') | tojson }},
+        bothOnlyAnyErr: {{ _("IPv4 + IPv6 can only be used with 'any'. Select IPv4 or IPv6 for a specific address.") | tojson }},
+        famMismatchV4Err: {{ _('IP version is set to IPv4 — enter an IPv4 address/CIDR or switch to IPv6.') | tojson }},
+        famMismatchV6Err: {{ _('IP version is set to IPv6 — enter an IPv6 address/CIDR or switch to IPv4.') | tojson }},
+        anyV4Label: {{ _('Matches all IPv4 addresses (0.0.0.0/0).') | tojson }},
+        anyV6Label: {{ _('Matches all IPv6 addresses (::/0).') | tojson }},
+        anyBothLabel: {{ _('Creates two separate rules: IPv4 (0.0.0.0/0) and IPv6 (::/0).') | tojson }},
+    };
+
+    function parseIPv4(str) {
+        const parts = str.split('.');
+        if (parts.length !== 4) return { ok: false, error: IP_I18N.v4OctetCountErr };
+        let val = 0;
+        for (const p of parts) {
+            if (!/^\d+$/.test(p)) return { ok: false, error: IP_I18N.v4OctetNanErr };
+            if (p.length > 1 && p.startsWith('0')) return { ok: false, error: IP_I18N.v4LeadZeroErr };
+            const n = Number(p);
+            if (n < 0 || n > 255) return { ok: false, error: IP_I18N.v4OctetMaxErr };
+            val = ((val << 8) | n) >>> 0;
+        }
+        return { ok: true, value: val };
+    }
+
+    function formatIPv4(num) {
+        return [(num >>> 24) & 255, (num >>> 16) & 255, (num >>> 8) & 255, num & 255].join('.');
+    }
+
+    function parseIPv6(str) {
+        if ((str.match(/::/g) || []).length > 1) return { ok: false, error: IP_I18N.v6DoubleErr };
+        let work = str;
+        // Handle embedded IPv4 tail (e.g. ::ffff:192.0.2.1)
+        if (work.includes('.')) {
+            const lastColon = work.lastIndexOf(':');
+            if (lastColon === -1) return { ok: false, error: IP_I18N.v6BadErr };
+            const v4 = parseIPv4(work.slice(lastColon + 1));
+            if (!v4.ok) return { ok: false, error: IP_I18N.v6BadErr };
+            const hi = ((v4.value >>> 16) & 0xffff).toString(16);
+            const lo = (v4.value & 0xffff).toString(16);
+            work = work.slice(0, lastColon + 1) + hi + ':' + lo;
+        }
+        let groups = [];
+        if (work.includes('::')) {
+            const [leftRaw, rightRaw] = work.split('::');
+            const left = leftRaw ? leftRaw.split(':') : [];
+            const right = rightRaw ? rightRaw.split(':') : [];
+            const fill = 8 - left.length - right.length;
+            if (fill < 1) return { ok: false, error: IP_I18N.v6BadErr };
+            groups = [...left, ...Array(fill).fill('0'), ...right];
+        } else {
+            groups = work.split(':');
+            if (groups.length !== 8) return { ok: false, error: IP_I18N.v6BadErr };
+        }
+        let big = 0n;
+        for (const g of groups) {
+            if (!/^[0-9a-fA-F]{1,4}$/.test(g)) return { ok: false, error: IP_I18N.v6BadErr };
+            big = (big << 16n) | BigInt(parseInt(g, 16));
+        }
+        return { ok: true, value: big };
+    }
+
+    function formatIPv6(big) {
+        const parts = [];
+        for (let i = 7; i >= 0; i--) {
+            parts.push(((big >> BigInt(i * 16)) & 0xffffn).toString(16));
+        }
+        let bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
+        for (let i = 0; i < 8; i++) {
+            if (parts[i] === '0') {
+                if (curStart === -1) curStart = i;
+                curLen++;
+                if (curLen > bestLen) { bestStart = curStart; bestLen = curLen; }
+            } else {
+                curStart = -1; curLen = 0;
+            }
+        }
+        if (bestLen >= 2) {
+            const left = parts.slice(0, bestStart).join(':');
+            const right = parts.slice(bestStart + bestLen).join(':');
+            return `${left}::${right}`;
+        }
+        return parts.join(':');
+    }
+
+    function validateIpOrCidr(raw) {
+        const s = (raw || '').trim();
+        if (!s) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.emptyErr };
+        if (s.toLowerCase() === 'any' || s.toLowerCase() === 'anywhere') {
+            return { ok: true, kind: 'any', badge: 'any', normalized: 'any', message: IP_I18N.anyLabel };
+        }
+        if (/[\s,]/.test(s)) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.spaceErr };
+        if (s.includes('[') || s.includes(']')) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.bracketErr };
+        if ((s.match(/\//g) || []).length > 1) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.slashErr };
+        if (s.includes('/')) {
+            const [host, prefStr] = s.split('/');
+            if (!host) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.missingHostErr };
+            if (!/^\d+$/.test(prefStr)) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.maskNanErr };
+            const pref = Number(prefStr);
+            if (host.includes(':')) {
+                const v6 = parseIPv6(host);
+                if (!v6.ok) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: v6.error };
+                if (pref < 0 || pref > 128) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.v6MaskRangeErr };
+                const mask = pref === 0 ? 0n : (((1n << BigInt(pref)) - 1n) << BigInt(128 - pref));
+                const net = v6.value & mask;
+                const norm = `${formatIPv6(net)}/${pref}`;
+                const msg = norm !== s ? `${IP_I18N.validV6Cidr} · ${IP_I18N.normPrefix} ${norm}` : IP_I18N.validV6Cidr;
+                return { ok: true, kind: 'ipv6_cidr', badge: `IPv6 /${pref}`, normalized: norm, host: formatIPv6(v6.value), message: msg };
+            }
+            const v4 = parseIPv4(host);
+            if (!v4.ok) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: v4.error };
+            if (pref < 0 || pref > 32) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.v4MaskRangeErr };
+            const mask = pref === 0 ? 0 : ((0xffffffff << (32 - pref)) >>> 0);
+            const net = (v4.value & mask) >>> 0;
+            const norm = `${formatIPv4(net)}/${pref}`;
+            const msg = norm !== s ? `${IP_I18N.validV4Cidr} · ${IP_I18N.normPrefix} ${norm}` : IP_I18N.validV4Cidr;
+            return { ok: true, kind: 'ipv4_cidr', badge: `IPv4 /${pref}`, normalized: norm, host: formatIPv4(v4.value), message: msg };
+        }
+        if (s.includes(':') && s.includes('.') && s.split(':').length === 2) {
+            return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.v4PortAttachErr };
+        }
+        if (s.includes(':')) {
+            const v6 = parseIPv6(s);
+            if (!v6.ok) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: v6.error };
+            const norm = formatIPv6(v6.value);
+            const msg = norm !== s.toLowerCase() ? `${IP_I18N.validV6} · ${IP_I18N.normPrefix} ${norm}` : IP_I18N.validV6;
+            return { ok: true, kind: 'ipv6', badge: 'IPv6', normalized: norm, host: norm, message: msg };
+        }
+        const v4 = parseIPv4(s);
+        if (!v4.ok) return { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: v4.error };
+        const norm = formatIPv4(v4.value);
+        return { ok: true, kind: 'ipv4', badge: 'IPv4', normalized: norm, host: norm, message: IP_I18N.validV4 };
+    }
+
+    function validatePortSpec(raw) {
+        const s = (raw || '').trim();
+        if (!s) return { ok: true, badge: IP_I18N.anyPort, message: IP_I18N.portEmptyHint };
+        if (/^\d+-\d+$/.test(s)) return { ok: false, badge: IP_I18N.invalidBadge, message: IP_I18N.portRangeDashErr };
+        if (/^[1-9]\d{0,4}$/.test(s)) {
+            const n = Number(s);
+            if (n >= 1 && n <= 65535) return { ok: true, badge: `${IP_I18N.singlePort} ${n}`, message: '' };
+        }
+        const m = /^([1-9]\d{0,4}):([1-9]\d{0,4})$/.exec(s);
+        if (m) {
+            const a = Number(m[1]), b = Number(m[2]);
+            if (a >= 1 && b <= 65535 && a <= b) return { ok: true, badge: `${IP_I18N.rangePort} ${a}:${b}`, message: '' };
+        }
+        return { ok: false, badge: IP_I18N.invalidBadge, message: IP_I18N.portBadErr };
+    }
+
+    function bindRuleFieldHelpers(prefix) {
+        const dirEl = document.getElementById(prefix + 'RuleDirection');
+        const famEl = document.getElementById(prefix + 'RuleFamily');
+        const srcEl = document.getElementById(prefix + 'RuleSource');
+        const srcLbl = document.getElementById(prefix + 'SourceLabel');
+        const srcBadge = document.getElementById(prefix + 'SourceBadge');
+        const srcFb = document.getElementById(prefix + 'SourceFeedback');
+        const portEl = document.getElementById(prefix + 'RulePort');
+        const portBadge = document.getElementById(prefix + 'PortBadge');
+        const portHint = document.getElementById(prefix + 'PortHint');
+
+        function syncDirLabel() {
+            if (!dirEl || !srcLbl) return;
+            const isOut = dirEl.value === 'out';
+            srcLbl.textContent = '';
+            const ic = document.createElement('i');
+            ic.className = isOut ? 'fas fa-sign-out-alt text-warning me-1' : 'fas fa-sign-in-alt text-primary me-1';
+            srcLbl.appendChild(ic);
+            srcLbl.appendChild(document.createTextNode(isOut ? IP_I18N.dstLabel : IP_I18N.srcLabel));
+        }
+
+        function syncSource(autoAdjustFamily = false) {
+            if (!srcEl) return true;
+            let res = validateIpOrCidr(srcEl.value);
+            const fam = famEl ? famEl.value : 'ipv4';
+            if (res.ok && res.kind !== 'any') {
+                const addrFam = (res.kind === 'ipv6' || res.kind === 'ipv6_cidr') ? 'ipv6' : 'ipv4';
+                if (autoAdjustFamily && famEl && fam === 'both') {
+                    famEl.value = addrFam;
+                } else if (fam === 'both') {
+                    res = { ok: false, kind: 'invalid', badge: IP_I18N.invalidBadge, message: IP_I18N.bothOnlyAnyErr };
+                } else if (fam !== addrFam) {
+                    res = {
+                        ok: false,
+                        kind: 'invalid',
+                        badge: IP_I18N.invalidBadge,
+                        message: fam === 'ipv4' ? IP_I18N.famMismatchV4Err : IP_I18N.famMismatchV6Err,
+                    };
+                }
+            } else if (res.ok && res.kind === 'any') {
+                if (fam === 'ipv4') res = { ...res, badge: 'IPv4 any', message: IP_I18N.anyV4Label };
+                else if (fam === 'ipv6') res = { ...res, badge: 'IPv6 any', message: IP_I18N.anyV6Label };
+                else res = { ...res, badge: 'v4+v6 any', message: IP_I18N.anyBothLabel };
+            }
+            srcEl.classList.toggle('is-valid', res.ok);
+            srcEl.classList.toggle('is-invalid', !res.ok);
+            if (srcBadge) {
+                srcBadge.textContent = res.badge;
+                srcBadge.className = res.ok
+                    ? 'badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal'
+                    : 'badge bg-danger bg-opacity-10 text-danger border border-danger-subtle fw-normal';
+            }
+            if (srcFb) {
+                srcFb.textContent = res.message || '';
+                srcFb.className = res.ok ? 'small mt-1 text-success' : 'small mt-1 text-danger';
+            }
+            return res.ok;
+        }
+
+        function syncPort() {
+            if (!portEl) return true;
+            const res = validatePortSpec(portEl.value);
+            portEl.classList.toggle('is-valid', Boolean(portEl.value.trim()) && res.ok);
+            portEl.classList.toggle('is-invalid', !res.ok);
+            if (portBadge) {
+                portBadge.textContent = res.badge;
+                portBadge.className = res.ok
+                    ? 'badge bg-light text-muted border fw-normal'
+                    : 'badge bg-danger bg-opacity-10 text-danger border border-danger-subtle fw-normal';
+            }
+            if (portHint) {
+                portHint.textContent = res.message || '';
+                portHint.className = res.ok ? 'form-text small text-muted' : 'form-text small text-danger';
+            }
+            return res.ok;
+        }
+
+        if (dirEl) dirEl.addEventListener('change', syncDirLabel);
+        if (famEl) famEl.addEventListener('change', () => syncSource(false));
+        if (srcEl) srcEl.addEventListener('input', () => syncSource(true));
+        if (portEl) portEl.addEventListener('input', syncPort);
+        syncDirLabel();
+        syncSource(false);
+        syncPort();
+        return { syncDirLabel, syncSource: () => syncSource(false), syncPort };
+    }
+
+    const createHelpers = bindRuleFieldHelpers('create');
+    const editHelpers = bindRuleFieldHelpers('edit');
+
+    const CLIENT_IPV4 = {{ (client_ipv4 or '') | tojson }};
+    const CLIENT_IPV6 = {{ (client_ipv6 or '') | tojson }};
+
+    // Quick mask preset chips (use current input IP, else the connected user's IP — never fake RFC example IPs)
+    document.querySelectorAll('.js-ip-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const inp = document.getElementById(btn.dataset.target);
+            const famSel = btn.dataset.familyTarget ? document.getElementById(btn.dataset.familyTarget) : null;
+            if (!inp) return;
+            const preset = btn.dataset.preset;
+            const cur = validateIpOrCidr(inp.value);
+            if (preset === 'any') {
+                inp.value = 'any';
+                if (famSel && Array.from(famSel.options).some(o => o.value === 'both')) famSel.value = 'both';
+            } else if (preset === 'my_v4_32') {
+                if (famSel) famSel.value = 'ipv4';
+                inp.value = CLIENT_IPV4 ? `${CLIENT_IPV4}/32` : '';
+            } else if (preset === 'my_v6_128') {
+                if (famSel) famSel.value = 'ipv6';
+                inp.value = CLIENT_IPV6 ? `${CLIENT_IPV6}/128` : '';
+            } else if (preset === 'v4_24') {
+                if (famSel) famSel.value = 'ipv4';
+                const base = (cur.ok && (cur.kind === 'ipv4' || cur.kind === 'ipv4_cidr')) ? cur.host : CLIENT_IPV4;
+                if (base) {
+                    const norm = validateIpOrCidr(`${base}/24`);
+                    inp.value = norm.ok ? norm.normalized : `${base}/24`;
+                } else {
+                    inp.value = '';
+                }
+            } else if (preset === 'v4_32') {
+                if (famSel) famSel.value = 'ipv4';
+                const base = (cur.ok && (cur.kind === 'ipv4' || cur.kind === 'ipv4_cidr')) ? cur.host : CLIENT_IPV4;
+                inp.value = base ? `${base}/32` : '';
+            } else if (preset === 'v6_64') {
+                if (famSel) famSel.value = 'ipv6';
+                const base = (cur.ok && (cur.kind === 'ipv6' || cur.kind === 'ipv6_cidr')) ? cur.host : CLIENT_IPV6;
+                if (base) {
+                    const norm = validateIpOrCidr(`${base}/64`);
+                    inp.value = norm.ok ? norm.normalized : `${base}/64`;
+                } else {
+                    inp.value = '';
+                }
+            } else if (preset === 'v6_128') {
+                if (famSel) famSel.value = 'ipv6';
+                const base = (cur.ok && (cur.kind === 'ipv6' || cur.kind === 'ipv6_cidr')) ? cur.host : CLIENT_IPV6;
+                inp.value = base ? `${base}/128` : '';
+            }
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.focus();
+        });
+    });
+
+    // Create rule
+    const createForm = document.getElementById('fwCreateRuleForm');
+    if (createForm) {
+        createForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const okSrc = createHelpers.syncSource();
+            const okPort = createHelpers.syncPort();
+            if (!okSrc) { document.getElementById('createRuleSource').focus(); return; }
+            if (!okPort) { document.getElementById('createRulePort').focus(); return; }
+            fwPostJson("{{ url_for('firewall_create_rule') }}", formToObject(createForm));
+        });
+    }
+
+    // Edit rule (panel-managed OR live UFW rule)
+    let editTargetUrl = '';
+    document.querySelectorAll('.js-fw-edit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = parseInt(btn.dataset.ruleId, 10);
+            const r = RULES.find(x => x.id === id);
+            if (!r || !editModal) return;
+            editTargetUrl = `/firewall/edit/${r.id}`;
+            document.getElementById('editRuleId').value = String(r.id);
+            document.getElementById('editRuleIdBadge').textContent = '#' + r.id;
+            document.getElementById('editRuleAction').value = r.action || 'allow';
+            document.getElementById('editRuleDirection').value = r.direction || 'in';
+            document.getElementById('editRuleFamily').value = r.ip_family || 'ipv4';
+            document.getElementById('editRuleProtocol').value = r.protocol || 'tcp';
+            document.getElementById('editRulePosition').value = r.position ? String(r.position) : '';
+            document.getElementById('editRulePort').value = r.port || '';
+            document.getElementById('editRuleSource').value = r.source || 'any';
+            document.getElementById('editRuleComment').value = r.comment || '';
+            editHelpers.syncDirLabel();
+            editHelpers.syncSource();
+            editHelpers.syncPort();
+            editModal.show();
+        });
+    });
+
+    document.querySelectorAll('.js-fw-sys-edit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!editModal) return;
+            const num = btn.dataset.number;
+            editTargetUrl = `/firewall/system-edit/${num}`;
+            document.getElementById('editRuleId').value = '';
+            document.getElementById('editRuleIdBadge').textContent = 'UFW #' + num;
+            document.getElementById('editRuleAction').value = btn.dataset.action || 'allow';
+            document.getElementById('editRuleDirection').value = btn.dataset.direction || 'in';
+            document.getElementById('editRuleFamily').value = btn.dataset.ipFamily || 'ipv4';
+            document.getElementById('editRuleProtocol').value = btn.dataset.protocol || 'tcp';
+            document.getElementById('editRulePosition').value = '';
+            document.getElementById('editRulePort').value = btn.dataset.port || '';
+            document.getElementById('editRuleSource').value = btn.dataset.source || 'any';
+            document.getElementById('editRuleComment').value = btn.dataset.comment || '';
+            editHelpers.syncDirLabel();
+            editHelpers.syncSource();
+            editHelpers.syncPort();
+            editModal.show();
+        });
+    });
+
+    const editForm = document.getElementById('fwEditRuleForm');
+    if (editForm) {
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const okSrc = editHelpers.syncSource();
+            const okPort = editHelpers.syncPort();
+            if (!okSrc) { document.getElementById('editRuleSource').focus(); return; }
+            if (!okPort) { document.getElementById('editRulePort').focus(); return; }
+            const id = document.getElementById('editRuleId').value;
+            const url = editTargetUrl || `/firewall/edit/${id}`;
+            editModal.hide();
+            await fwPostJson(url, formToObject(editForm));
+        });
+    }
+
+    // Toggle rule
+    document.querySelectorAll('.js-fw-toggle').forEach((sw) => {
+        sw.addEventListener('change', async () => {
+            const id = sw.dataset.ruleId;
+            const prev = !sw.checked;
+            const res = await fwPostJson(`/firewall/toggle/${id}`, {});
+            if (!res.ok) sw.checked = prev;
+        });
+    });
+
+    // Delete panel rule modal
+    let delRuleId = null;
+    document.querySelectorAll('.js-fw-delete-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            delRuleId = btn.dataset.ruleId;
+            document.getElementById('deleteRuleSummary').textContent = btn.dataset.ruleLabel || '';
+            document.getElementById('deleteRuleProtWarn').classList.toggle('d-none', btn.dataset.protected !== '1');
+            if (delModal) delModal.show();
+        });
+    });
+    const confirmDelRuleBtn = document.getElementById('confirmDeleteRuleBtn');
+    if (confirmDelRuleBtn) {
+        confirmDelRuleBtn.addEventListener('click', async () => {
+            if (!delRuleId) return;
+            if (delModal) delModal.hide();
+            await fwPostJson(`/firewall/delete/${delRuleId}`, {});
+        });
+    }
+
+    // Delete live UFW rule modal
+    let delSysNum = null;
+    document.querySelectorAll('.js-fw-sys-delete-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            delSysNum = btn.dataset.number;
+            document.getElementById('deleteSysRuleSummary').textContent = btn.dataset.label || '';
+            document.getElementById('deleteSysRuleProtWarn').classList.toggle('d-none', btn.dataset.protected !== '1');
+            if (delSysModal) delSysModal.show();
+        });
+    });
+    const confirmDelSysBtn = document.getElementById('confirmDeleteSysRuleBtn');
+    if (confirmDelSysBtn) {
+        confirmDelSysBtn.addEventListener('click', async () => {
+            if (!delSysNum) return;
+            if (delSysModal) delSysModal.hide();
+            await fwPostJson(`/firewall/system-delete/${delSysNum}`, {});
+        });
+    }
+
+    // Optional UFW installer task
+    const installBtn = document.getElementById('installUfwBtn');
+    if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+            const modalEl = document.getElementById('ufwInstallModal');
+            const logEl = document.getElementById('ufwInstallLog');
+            const statusEl = document.getElementById('ufwInstallStatus');
+            const doneBtn = document.getElementById('ufwInstallDoneBtn');
+            const instModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            logEl.textContent = 'Starting UFW installation...\n';
+            statusEl.textContent = 'Running...';
+            doneBtn.disabled = true;
+            doneBtn.onclick = () => window.location.reload();
+            instModal.show();
+
+            try {
+                const res = await window.LimristemAjax.fetchWithCsrf("{{ url_for('firewall_start_install') }}", {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.task_id) {
+                    logEl.textContent += '\nError: ' + (data.error || 'Failed to start task');
+                    statusEl.textContent = 'Failed';
+                    doneBtn.disabled = false;
+                    return;
+                }
+                const poll = setInterval(async () => {
+                    try {
+                        const lr = await fetch(`/task_log/${data.task_id}`);
+                        const ld = await lr.json();
+                        logEl.textContent = ld.content || '';
+                        logEl.scrollTop = logEl.scrollHeight;
+                        if (ld.finished) {
+                            clearInterval(poll);
+                            statusEl.textContent = ld.exit_code === 0 ? 'Completed' : `Failed (exit ${ld.exit_code})`;
+                            doneBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        clearInterval(poll);
+                        statusEl.textContent = 'Polling error';
+                        doneBtn.disabled = false;
+                    }
+                }, 1500);
+            } catch (err) {
+                logEl.textContent += '\nNetwork error: ' + err;
+                statusEl.textContent = 'Failed';
+                doneBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

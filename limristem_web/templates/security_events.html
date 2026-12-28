@@ -1,0 +1,738 @@
+{% extends "layout.html" %}
+{% block title %}{{ details.jail_label }} — {{ _('Reports & Bans') }}{% endblock %}
+{% block content %}
+
+{% set can_write = g.can('security.write') %}
+{% set is_failed = (event_type == 'failed') %}
+{% set is_banned = (event_type == 'banned') %}
+{% set is_ips_view = (active_view == 'ips') %}
+{% set pg = details.pagination.ips if is_ips_view else details.pagination.events %}
+{% set per_page = pg.per_page %}
+{% set start_idx = ((pg.page - 1) * pg.per_page + 1) if pg.total > 0 else 0 %}
+{% set end_idx = ([pg.page * pg.per_page, pg.total] | min) %}
+
+<style>
+    .sec-ip-reported {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background-color: rgba(255, 193, 7, 0.22);
+        color: #7c5800;
+        border: 1px solid rgba(255, 193, 7, 0.55);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .sec-ip-banned {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background-color: rgba(220, 53, 69, 0.12);
+        color: #b02a37;
+        border: 1px solid rgba(220, 53, 69, 0.35);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .sec-ev-badge-btn {
+        cursor: pointer;
+        transition: transform 0.1s ease, box-shadow 0.12s ease;
+    }
+    .sec-ev-badge-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(17, 24, 39, 0.12);
+    }
+    .sec-log-pre {
+        max-height: 200px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+        font-size: 0.76rem;
+    }
+</style>
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <a href="{{ url_for('security_page') }}" class="btn btn-sm btn-light border shadow-sm mb-2">
+            <i class="fas fa-arrow-left me-1"></i>{{ _('Back to Security') }}
+        </a>
+        <h4 class="mb-0 fw-bold d-flex align-items-center gap-2 flex-wrap">
+            <span>{{ details.jail_label }}</span>
+            <code class="small px-2 py-0 bg-light border rounded text-secondary fw-normal">{{ details.jail_id }}</code>
+            <span class="badge bg-light text-muted border fw-normal small">{{ details.jail_ports }}</span>
+            {% if g.can('settings.write') %}
+            <a href="{{ url_for('settings_page') }}" class="badge bg-light text-secondary border fw-normal small text-decoration-none" title="{{ _('Change log retention in Settings') }}">
+                <i class="fas fa-history me-1"></i>{{ _('Retention:') }} {{ (details.retention_days ~ 'd') if details.retention_days > 0 else _('Unlimited') }}
+            </a>
+            {% else %}
+            <span class="badge bg-light text-secondary border fw-normal small">
+                <i class="fas fa-history me-1"></i>{{ _('Retention:') }} {{ (details.retention_days ~ 'd') if details.retention_days > 0 else _('Unlimited') }}
+            </span>
+            {% endif %}
+        </h4>
+        <div class="small text-muted mt-1">
+            {% if is_failed %}
+                {{ _('Showing all reports, including IPs that later became banned. Reported IPs are marked in yellow, banned IPs in red.') }}
+            {% elif is_banned %}
+                {{ _('Showing ban events only. Every banned IP is marked in red.') }}
+            {% else %}
+                {{ _('Showing all reports and bans for this protection rule. Reported IPs are marked in yellow, banned IPs in red.') }}
+            {% endif %}
+        </div>
+    </div>
+    <div class="btn-group shadow-sm" role="group">
+        <a href="{{ url_for('security_jail_events', jail_id=details.jail_id, type='failed', view=active_view, per_page=per_page, q=details.search or none) }}"
+           class="btn btn-sm {% if is_failed %}btn-warning fw-bold text-dark{% else %}btn-outline-secondary bg-white{% endif %}">
+            <i class="fas fa-exclamation-circle me-1"></i>{{ _('Reports') }} ({{ details.stats.total_found }})
+        </a>
+        <a href="{{ url_for('security_jail_events', jail_id=details.jail_id, type='banned', view=active_view, per_page=per_page, q=details.search or none) }}"
+           class="btn btn-sm {% if is_banned %}btn-danger fw-bold{% else %}btn-outline-secondary bg-white{% endif %}">
+            <i class="fas fa-ban me-1"></i>{{ _('Bans') }} ({{ details.stats.total_bans }})
+        </a>
+        <a href="{{ url_for('security_jail_events', jail_id=details.jail_id, type='all', view=active_view, per_page=per_page, q=details.search or none) }}"
+           class="btn btn-sm {% if not is_failed and not is_banned %}btn-primary fw-bold{% else %}btn-outline-secondary bg-white{% endif %}">
+            {{ _('All Events') }}
+        </a>
+    </div>
+</div>
+
+<!-- Compact Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border shadow-sm h-100 mb-0">
+            <div class="card-body py-3">
+                <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Live Reports') }}</div>
+                <div class="fs-5 fw-bold text-warning-emphasis">{{ details.live.currently_failed }} <span class="text-muted fw-normal fs-6">/ {{ details.live.total_failed }}</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border shadow-sm h-100 mb-0">
+            <div class="card-body py-3">
+                <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Live Bans') }}</div>
+                <div class="fs-5 fw-bold text-danger">{{ details.live.currently_banned }} <span class="text-muted fw-normal fs-6">/ {{ details.live.total_banned }}</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border shadow-sm h-100 mb-0">
+            <div class="card-body py-3">
+                <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Unique IPs') }}</div>
+                <div class="fs-5 fw-bold text-dark">{{ details.ips_total }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border shadow-sm h-100 mb-0">
+            <div class="card-body py-3">
+                <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Total Matching Events') }}</div>
+                <div class="fs-5 fw-bold text-dark">{{ details.events_total }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Paginated Card -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills card-header-pills">
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 small {% if not is_ips_view %}active{% endif %}"
+                   href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view='events', page=1, per_page=per_page, q=details.search or none) }}">
+                    <i class="fas fa-list me-1"></i>{{ _('Event Log') }} ({{ details.events_total }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 small {% if is_ips_view %}active{% endif %}"
+                   href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view='ips', page=1, per_page=per_page, q=details.search or none) }}">
+                    <i class="fas fa-network-wired me-1"></i>{{ _('By IP') }} ({{ details.ips_total }})
+                </a>
+            </li>
+        </ul>
+
+        <form method="get" action="{{ url_for('security_jail_events', jail_id=details.jail_id) }}" class="d-flex flex-wrap align-items-center gap-2 m-0">
+            <input type="hidden" name="type" value="{{ event_type }}">
+            <input type="hidden" name="view" value="{{ active_view }}">
+            <span class="sec-ip-reported py-0 px-2 small"><i class="fas fa-circle" style="font-size:0.45rem;"></i>{{ _('Reported') }}</span>
+            <span class="sec-ip-banned py-0 px-2 small"><i class="fas fa-circle" style="font-size:0.45rem;"></i>{{ _('Banned') }}</span>
+            <div class="input-group input-group-sm" style="width:190px;">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                <input type="search" name="q" value="{{ details.search }}" class="form-control border-start-0" placeholder="{{ _('Filter IP...') }}">
+            </div>
+            <select name="per_page" class="form-select form-select-sm" style="width:82px;" onchange="this.form.submit()">
+                {% for opt in (10, 25, 50, 100) %}
+                <option value="{{ opt }}" {% if per_page == opt %}selected{% endif %}>{{ opt }} / p</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Apply') }}</button>
+        </form>
+    </div>
+
+    {% if not is_ips_view %}
+    <!-- Paginated Event Timeline -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('Timestamp') }}</th>
+                    <th>{{ _('IP Address') }}</th>
+                    <th>{{ _('Event') }}</th>
+                    <th>{{ _('IP Status') }}</th>
+                    <th>{{ _('Duration') }}</th>
+                    <th>{{ _('Expires / Expired') }}</th>
+                    <th class="text-end pe-4">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in details.events %}
+                <tr>
+                    <td class="ps-4 small font-monospace text-muted text-nowrap">{{ ev.timestamp }}</td>
+                    <td>
+                        {% if ev.status == 'banned' %}
+                        <span class="sec-ip-banned"><i class="fas fa-ban"></i>{{ ev.ip }}</span>
+                        {% else %}
+                        <span class="sec-ip-reported"><i class="fas fa-exclamation-triangle"></i>{{ ev.ip }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if ev.event == 'ban' %}
+                        <button type="button"
+                                class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle sec-ev-badge-btn js-ev-detail-btn"
+                                data-ip="{{ ev.ip }}"
+                                data-ts="{{ ev.timestamp }}"
+                                data-event="ban"
+                                title="{{ _('Click for full details') }}">
+                            <i class="fas fa-info-circle me-1"></i>{{ _('Ban') }}{% if ev.restored %} ({{ _('Restored') }}){% endif %}
+                        </button>
+                        {% else %}
+                        <button type="button"
+                                class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle sec-ev-badge-btn js-ev-detail-btn"
+                                data-ip="{{ ev.ip }}"
+                                data-ts="{{ ev.timestamp }}"
+                                data-event="found"
+                                title="{{ _('Click for full details') }}">
+                            <i class="fas fa-info-circle me-1"></i>{{ _('Report') }}
+                        </button>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if ev.active_ban %}
+                        <span class="badge bg-danger">{{ _('Banned (Active)') }}</span>
+                        {% elif ev.status == 'banned' %}
+                        <span class="badge bg-danger bg-opacity-25 text-danger border border-danger-subtle">{{ _('Banned (Past)') }}</span>
+                        {% else %}
+                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle">{{ _('Reported') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small font-monospace">
+                        {% if ev.ban_permanent %}
+                        <span class="badge bg-dark font-sans">{{ _('Permanent') }}</span>
+                        {% elif ev.ban_duration_label and ev.ban_duration_label != '—' %}
+                        {{ ev.ban_duration_label }}
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if ev.ban_permanent %}
+                        <span class="text-danger fw-semibold">{{ _('Never') }}</span>
+                        {% elif ev.ban_expires and ev.ban_expires != '—' %}
+                        <code class="text-dark">{{ ev.ban_expires }}</code>
+                        <span class="badge {% if ev.ban_expired %}bg-secondary bg-opacity-10 text-secondary border{% else %}bg-danger bg-opacity-10 text-danger border border-danger-subtle{% endif %} ms-1">
+                            {{ _('Expired') if ev.ban_expired else _('Active') }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4 text-nowrap">
+                        {% if can_write and ev.ip != current_ip %}
+                            {% if ev.active_ban %}
+                            <button type="button" class="btn btn-sm btn-outline-success js-ev-action"
+                                    data-action="unban" data-ip="{{ ev.ip }}" data-jail="{{ details.jail_id }}">
+                                <i class="fas fa-unlock me-1"></i>{{ _('Unban') }}
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-danger js-ev-action"
+                                    data-action="ban" data-ip="{{ ev.ip }}" data-jail="{{ details.jail_id }}">
+                                <i class="fas fa-ban me-1"></i>{{ _('Ban IP') }}
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="fas fa-check-circle text-success me-1"></i>{{ _('No matching events found in logs for this rule.') }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <!-- Paginated Unique IPs Summary -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('IP Address') }}</th>
+                    <th>{{ _('IP Status') }}</th>
+                    <th class="text-center">{{ _('Reports') }}</th>
+                    <th class="text-center">{{ _('Bans') }}</th>
+                    <th>{{ _('Duration') }}</th>
+                    <th>{{ _('Expires / Expired') }}</th>
+                    <th>{{ _('Last Seen') }}</th>
+                    <th class="text-end pe-4">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in details.ip_summary %}
+                <tr>
+                    <td class="ps-4">
+                        {% if s.status == 'banned' %}
+                        <span class="sec-ip-banned"><i class="fas fa-ban"></i>{{ s.ip }}</span>
+                        {% else %}
+                        <span class="sec-ip-reported"><i class="fas fa-exclamation-triangle"></i>{{ s.ip }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if s.active_ban %}
+                        <span class="badge bg-danger">{{ _('Banned (Active)') }}</span>
+                        {% elif s.status == 'banned' %}
+                        <span class="badge bg-danger bg-opacity-25 text-danger border border-danger-subtle">{{ _('Banned (Past)') }}</span>
+                        {% else %}
+                        <button type="button"
+                                class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle sec-ev-badge-btn js-ev-detail-btn"
+                                data-ip="{{ s.ip }}" data-ts="{{ s.last_seen }}" data-event="found"
+                                title="{{ _('Click for full details') }}">
+                            <i class="fas fa-info-circle me-1"></i>{{ _('Reported') }}
+                        </button>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none js-ev-detail-btn"
+                                data-ip="{{ s.ip }}" data-ts="{{ s.last_seen }}" data-event="found">
+                            {{ s.failed_count }}
+                        </button>
+                    </td>
+                    <td class="text-center fw-semibold text-danger">{{ s.ban_count }}</td>
+                    <td class="small font-monospace">
+                        {% if s.ban_permanent %}
+                        <span class="badge bg-dark font-sans">{{ _('Permanent') }}</span>
+                        {% elif s.ban_duration_label and s.ban_duration_label != '—' %}
+                        {{ s.ban_duration_label }}
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if s.ban_permanent %}
+                        <span class="text-danger fw-semibold">{{ _('Never') }}</span>
+                        {% elif s.ban_expires and s.ban_expires != '—' %}
+                        <code class="text-dark">{{ s.ban_expires }}</code>
+                        <span class="badge {% if s.ban_expired %}bg-secondary bg-opacity-10 text-secondary border{% else %}bg-danger bg-opacity-10 text-danger border border-danger-subtle{% endif %} ms-1">
+                            {{ _('Expired') if s.ban_expired else _('Active') }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="small font-monospace text-muted">{{ s.last_seen }}</td>
+                    <td class="text-end pe-4 text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-1 js-ev-detail-btn"
+                                data-ip="{{ s.ip }}" data-ts="{{ s.last_seen }}" data-event="{{ 'ban' if s.ban_count > 0 else 'found' }}"
+                                title="{{ _('Click for full details') }}">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        {% if can_write and s.ip != current_ip %}
+                            {% if s.active_ban %}
+                            <button type="button" class="btn btn-sm btn-outline-success js-ev-action"
+                                    data-action="unban" data-ip="{{ s.ip }}" data-jail="{{ details.jail_id }}">
+                                <i class="fas fa-unlock me-1"></i>{{ _('Unban') }}
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-danger js-ev-action"
+                                    data-action="ban" data-ip="{{ s.ip }}" data-jail="{{ details.jail_id }}">
+                                <i class="fas fa-ban me-1"></i>{{ _('Ban IP') }}
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">{{ _('No IPs recorded for this filter.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- Pagination Footer -->
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div class="small text-muted">
+            {{ _('Showing') }} <strong>{{ start_idx }}–{{ end_idx }}</strong> {{ _('of') }} <strong>{{ pg.total }}</strong>
+            · {{ _('Page') }} <strong>{{ pg.page }}</strong> / <strong>{{ pg.pages }}</strong>
+        </div>
+        {% if pg.pages > 1 %}
+        <nav aria-label="Pagination">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if pg.page <= 1 %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view=active_view, page=1, per_page=per_page, q=details.search or none) }}">&laquo;</a>
+                </li>
+                <li class="page-item {% if pg.page <= 1 %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view=active_view, page=pg.page - 1, per_page=per_page, q=details.search or none) }}">{{ _('Prev') }}</a>
+                </li>
+                {% set p_start = [1, pg.page - 2] | max %}
+                {% set p_end = [pg.pages, pg.page + 2] | min %}
+                {% for p in range(p_start, p_end + 1) %}
+                <li class="page-item {% if p == pg.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view=active_view, page=p, per_page=per_page, q=details.search or none) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                <li class="page-item {% if pg.page >= pg.pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view=active_view, page=pg.page + 1, per_page=per_page, q=details.search or none) }}">{{ _('Next') }}</a>
+                </li>
+                <li class="page-item {% if pg.page >= pg.pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_jail_events', jail_id=details.jail_id, type=event_type, view=active_view, page=pg.pages, per_page=per_page, q=details.search or none) }}">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Event Detail Modal (opened when clicking yellow "Report" or "Ban" badge) -->
+<div class="modal fade" id="evDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <i class="fas fa-search-plus text-warning"></i>
+                    <span>{{ _('Event Details') }}</span>
+                    <span id="evDetailHeaderBadge" class="ms-1"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="evDetailLoading" class="text-center py-4 text-muted">
+                    <span class="spinner-border spinner-border-sm me-2"></span>{{ _('Loading details...') }}
+                </div>
+                <div id="evDetailError" class="alert alert-danger small d-none mb-0"></div>
+                <div id="evDetailBody" class="d-none">
+                    <!-- Outcome / Action Banner -->
+                    <div id="evDetailOutcome" class="alert small mb-3"></div>
+
+                    <!-- Summary Grid -->
+                    <div class="row g-2 mb-3 small">
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 h-100 bg-light bg-opacity-50">
+                                <div class="text-muted text-uppercase fw-semibold" style="font-size:0.68rem;">{{ _('IP Address') }}</div>
+                                <div class="mt-1" id="evDetailIp"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 h-100 bg-light bg-opacity-50">
+                                <div class="text-muted text-uppercase fw-semibold" style="font-size:0.68rem;">{{ _('Rule & Ports') }}</div>
+                                <div class="mt-1 fw-semibold" id="evDetailRule"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 h-100 bg-light bg-opacity-50">
+                                <div class="text-muted text-uppercase fw-semibold" style="font-size:0.68rem;">{{ _('Event Timestamp') }}</div>
+                                <div class="mt-1 font-monospace" id="evDetailTs"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Policy & IP Counts -->
+                    <div class="row g-2 mb-3 small">
+                        <div class="col-md-6">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size:0.68rem;">{{ _('Rule Policy') }}</div>
+                                <div id="evDetailPolicy" class="text-dark"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size:0.68rem;">{{ _('IP Activity in Rule') }}</div>
+                                <div id="evDetailStats" class="text-dark"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ban Timing (Duration & Expiry) -->
+                    <div id="evDetailTimingBox" class="border rounded p-2 mb-3 small d-none bg-danger bg-opacity-10 border-danger-subtle">
+                        <div class="text-danger text-uppercase fw-semibold mb-1" style="font-size:0.68rem;">
+                            <i class="fas fa-clock me-1"></i>{{ _('Ban Duration & Expiry') }}
+                        </div>
+                        <div id="evDetailTimingText" class="text-dark"></div>
+                    </div>
+
+                    <!-- Service Trigger Log Lines -->
+                    <div class="mb-3">
+                        <div class="small fw-bold text-muted text-uppercase mb-1">
+                            <i class="fas fa-terminal me-1"></i>{{ _('Trigger Log Lines') }}
+                            <span class="badge bg-light text-muted border fw-normal ms-1" id="evDetailServiceSrc"></span>
+                        </div>
+                        <pre class="bg-dark text-light rounded p-2 mb-0 sec-log-pre" id="evDetailServiceLogs"></pre>
+                    </div>
+
+                    <!-- Fail2Ban Timeline Lines -->
+                    <div>
+                        <div class="small fw-bold text-muted text-uppercase mb-1">
+                            <i class="fas fa-shield-alt me-1"></i>{{ _('Fail2Ban Log History') }}
+                        </div>
+                        <pre class="bg-light border text-dark rounded p-2 mb-0 sec-log-pre" id="evDetailF2bLogs"></pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                {% if can_write %}
+                <button type="button" class="btn btn-sm d-none me-auto" id="evDetailActionBtn"></button>
+                {% endif %}
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Ban / Unban Modal -->
+<div class="modal fade" id="evActionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="evActionTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="evActionText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn" id="evActionConfirmBtn">{{ _('Confirm') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const DETAIL_URL = {{ url_for('security_jail_event_detail', jail_id=details.jail_id) | tojson }};
+    const CURRENT_IP = {{ current_ip | tojson }};
+    const EV_I18N = {
+        outcomeActive: {{ _('Action taken: This IP is currently BANNED by Fail2Ban for this rule.') | tojson }},
+        outcomePast: {{ _('Action taken: This IP exceeded the threshold and was previously banned (expired or unbanned).') | tojson }},
+        outcomeWhite: {{ _('No ban applied: This IP is inside the Trusted Whitelist (ignoreip).') | tojson }},
+        outcomeReported: {{ _('Action taken: Failure recorded (warning only — below ban threshold so far).') | tojson }},
+        noServiceLogs: {{ _('No matching service log lines found in the time window (log rotated or unavailable).') | tojson }},
+        noF2bLogs: {{ _('No Fail2Ban log lines found for this IP.') | tojson }},
+        banIp: {{ _('Ban IP') | tojson }},
+        unbanIp: {{ _('Unban') | tojson }},
+        banIpTitle: {{ _('Ban IP Address') | tojson }},
+        unbanIpTitle: {{ _('Unban IP Address') | tojson }},
+        confirmBan: {{ _('Confirm Ban') | tojson }},
+        unbanBtn: {{ _('Unban IP') | tojson }},
+        reportsLbl: {{ _('Reports') | tojson }},
+        bansLbl: {{ _('Bans') | tojson }},
+        firstLbl: {{ _('First Seen') | tojson }},
+        lastLbl: {{ _('Last Seen') | tojson }},
+        reportLbl: {{ _('Report') | tojson }},
+        banLbl: {{ _('Ban') | tojson }},
+        policyErr: {{ _('Custom rule (thresholds managed outside panel)') | tojson }},
+        startedLbl: {{ _('Started') | tojson }},
+        durationLbl: {{ _('Duration') | tojson }},
+        expiresLbl: {{ _('Expires') | tojson }},
+        expiredLbl: {{ _('Expired') | tojson }},
+        permanentLbl: {{ _('Permanent') | tojson }},
+    };
+
+    const actionModalEl = document.getElementById('evActionModal');
+    const actionModal = actionModalEl ? bootstrap.Modal.getOrCreateInstance(actionModalEl) : null;
+    const titleEl = document.getElementById('evActionTitle');
+    const textEl = document.getElementById('evActionText');
+    const confirmBtn = document.getElementById('evActionConfirmBtn');
+    let pending = null;
+
+    function openActionConfirm(action, ip, jail) {
+        pending = { action, ip, jail };
+        if (action === 'ban') {
+            titleEl.textContent = EV_I18N.banIpTitle;
+            textEl.textContent = `${EV_I18N.banIp} ${ip} (${jail})?`;
+            confirmBtn.className = 'btn btn-danger fw-bold';
+            confirmBtn.textContent = EV_I18N.confirmBan;
+        } else {
+            titleEl.textContent = EV_I18N.unbanIpTitle;
+            textEl.textContent = `${EV_I18N.unbanBtn} ${ip} (${jail})?`;
+            confirmBtn.className = 'btn btn-success fw-bold';
+            confirmBtn.textContent = EV_I18N.unbanBtn;
+        }
+        if (actionModal) actionModal.show();
+    }
+
+    document.querySelectorAll('.js-ev-action').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            openActionConfirm(btn.dataset.action, btn.dataset.ip, btn.dataset.jail);
+        });
+    });
+
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', async () => {
+            if (!pending) return;
+            confirmBtn.disabled = true;
+            const url = pending.action === 'ban' ? "{{ url_for('security_ban_ip') }}" : "{{ url_for('security_unban_ip') }}";
+            const body = pending.action === 'ban'
+                ? { ip: pending.ip, target: pending.jail, duration_minutes: 60 }
+                : { ip: pending.ip, source: 'fail2ban', jail: pending.jail, everywhere: false };
+            try {
+                const res = await window.LimristemAjax.fetchWithCsrf(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.ok !== false) {
+                    if (actionModal) actionModal.hide();
+                    window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Done.' }]);
+                    window.location.reload();
+                } else {
+                    window.LimristemAjax.showToast(data.error || data.message || `Error (HTTP ${res.status})`, 'danger');
+                }
+            } catch (err) {
+                window.LimristemAjax.showToast('Network error: ' + err, 'danger');
+            } finally {
+                confirmBtn.disabled = false;
+            }
+        });
+    }
+
+    // Event Detail Modal (lazy fetch on click)
+    const detailModalEl = document.getElementById('evDetailModal');
+    const detailModal = detailModalEl ? bootstrap.Modal.getOrCreateInstance(detailModalEl) : null;
+    const loadingEl = document.getElementById('evDetailLoading');
+    const errEl = document.getElementById('evDetailError');
+    const bodyEl = document.getElementById('evDetailBody');
+    const detailActBtn = document.getElementById('evDetailActionBtn');
+
+    document.querySelectorAll('.js-ev-detail-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            if (!detailModal) return;
+            loadingEl.classList.remove('d-none');
+            errEl.classList.add('d-none');
+            bodyEl.classList.add('d-none');
+            if (detailActBtn) detailActBtn.classList.add('d-none');
+            const hBadge = document.getElementById('evDetailHeaderBadge');
+            hBadge.className = 'badge bg-secondary ms-1';
+            hBadge.textContent = btn.dataset.event === 'ban' ? EV_I18N.banLbl : EV_I18N.reportLbl;
+            detailModal.show();
+
+            try {
+                const params = new URLSearchParams({
+                    ip: btn.dataset.ip || '',
+                    ts: btn.dataset.ts || '',
+                    event: btn.dataset.event || 'found',
+                });
+                const res = await fetch(`${DETAIL_URL}?${params.toString()}`, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok || !data.detail) {
+                    throw new Error(data.error || `HTTP ${res.status}`);
+                }
+                const d = data.detail;
+
+                hBadge.className = d.event === 'ban'
+                    ? 'badge bg-danger ms-1'
+                    : 'badge bg-warning text-dark ms-1';
+                hBadge.textContent = d.event === 'ban' ? EV_I18N.banLbl : EV_I18N.reportLbl;
+
+                const outEl = document.getElementById('evDetailOutcome');
+                if (d.outcome_code === 'active_ban') {
+                    outEl.className = 'alert alert-danger border-0 small mb-3';
+                    outEl.textContent = EV_I18N.outcomeActive;
+                } else if (d.outcome_code === 'past_ban') {
+                    outEl.className = 'alert alert-danger bg-opacity-10 border border-danger-subtle text-danger small mb-3';
+                    outEl.textContent = EV_I18N.outcomePast;
+                } else if (d.outcome_code === 'whitelisted') {
+                    outEl.className = 'alert alert-info border-0 small mb-3';
+                    outEl.textContent = EV_I18N.outcomeWhite;
+                } else {
+                    outEl.className = 'alert alert-warning border-0 small mb-3';
+                    outEl.textContent = EV_I18N.outcomeReported;
+                }
+
+                const ipWrap = document.getElementById('evDetailIp');
+                ipWrap.textContent = '';
+                const ipSpan = document.createElement('span');
+                ipSpan.className = d.status === 'banned' ? 'sec-ip-banned' : 'sec-ip-reported';
+                const ic = document.createElement('i');
+                ic.className = d.status === 'banned' ? 'fas fa-ban' : 'fas fa-exclamation-triangle';
+                ipSpan.appendChild(ic);
+                ipSpan.appendChild(document.createTextNode(d.ip));
+                ipWrap.appendChild(ipSpan);
+
+                document.getElementById('evDetailRule').textContent = `${d.jail_label} (${d.jail_id} · ${d.jail_ports})`;
+                document.getElementById('evDetailTs').textContent = d.timestamp || '—';
+
+                const polEl = document.getElementById('evDetailPolicy');
+                if (d.policy && d.policy.maxretry !== null) {
+                    polEl.textContent = `maxretry=${d.policy.maxretry} · findtime=${d.policy.findtime}s · bantime=${d.policy.bantime}s · filter=${d.policy.filter}`;
+                } else {
+                    polEl.textContent = EV_I18N.policyErr;
+                }
+
+                document.getElementById('evDetailStats').textContent =
+                    `${EV_I18N.reportsLbl}: ${d.stats.found_count} · ${EV_I18N.bansLbl}: ${d.stats.ban_count} · ${EV_I18N.firstLbl}: ${d.stats.first_seen} · ${EV_I18N.lastLbl}: ${d.stats.last_seen}`;
+
+                const timingBox = document.getElementById('evDetailTimingBox');
+                const timingTxt = document.getElementById('evDetailTimingText');
+                if (d.ban_timing && timingBox && timingTxt) {
+                    const bt = d.ban_timing;
+                    const durStr = bt.ban_permanent ? EV_I18N.permanentLbl : (bt.ban_duration_label || '—');
+                    const expLbl = bt.ban_expired ? EV_I18N.expiredLbl : EV_I18N.expiresLbl;
+                    const expStr = bt.ban_permanent ? EV_I18N.permanentLbl : (bt.ban_expires || '—');
+                    timingTxt.textContent = `${EV_I18N.startedLbl}: ${bt.ban_start || '—'} · ${EV_I18N.durationLbl}: ${durStr} · ${expLbl}: ${expStr}`;
+                    timingBox.classList.remove('d-none');
+                } else if (timingBox) {
+                    timingBox.classList.add('d-none');
+                }
+
+                document.getElementById('evDetailServiceSrc').textContent = d.service_source || '';
+                document.getElementById('evDetailServiceLogs').textContent =
+                    (d.service_lines && d.service_lines.length) ? d.service_lines.join('\n') : EV_I18N.noServiceLogs;
+                document.getElementById('evDetailF2bLogs').textContent =
+                    (d.f2b_lines && d.f2b_lines.length) ? d.f2b_lines.join('\n') : EV_I18N.noF2bLogs;
+
+                if (detailActBtn && d.ip !== CURRENT_IP && !d.whitelisted) {
+                    detailActBtn.classList.remove('d-none');
+                    if (d.active_ban) {
+                        detailActBtn.className = 'btn btn-sm btn-success me-auto';
+                        detailActBtn.textContent = EV_I18N.unbanIp;
+                        detailActBtn.onclick = () => { detailModal.hide(); openActionConfirm('unban', d.ip, d.jail_id); };
+                    } else {
+                        detailActBtn.className = 'btn btn-sm btn-danger me-auto';
+                        detailActBtn.textContent = EV_I18N.banIp;
+                        detailActBtn.onclick = () => { detailModal.hide(); openActionConfirm('ban', d.ip, d.jail_id); };
+                    }
+                }
+
+                loadingEl.classList.add('d-none');
+                bodyEl.classList.remove('d-none');
+            } catch (err) {
+                loadingEl.classList.add('d-none');
+                errEl.textContent = 'Error: ' + err.message;
+                errEl.classList.remove('d-none');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

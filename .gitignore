@@ -1,0 +1,45 @@
+# Python & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+.venv*/
+
+# Runtime data, databases & secrets
+instance/
+limristem_web/instance/
+*.sqlite
+*.sqlite3
+*.db
+*.env
+*.secret
+*.key
+*.pem
+*.crt
+*.csr
+
+# Build archives & temporary patches
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.sha256
+
+# Internal / local deploy scripts & tooling (never commit)
+INTERNAL_RELEASE_RULES.md
+release_wizard.sh
+deploy_installer.sh
+.commandcode/
+.agents/
+.codex/
+.DS_Store

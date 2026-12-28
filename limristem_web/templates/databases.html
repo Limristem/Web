@@ -1,0 +1,769 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Databases') }}{% endblock %}
+{% block content %}
+
+{% if setup_needed %}
+{% if g.is_tenant %}
+<div class="alert alert-warning shadow-sm border-0">
+    <h5 class="alert-heading fw-bold"><i class="fas fa-database me-2"></i>{{ _('MySQL/MariaDB Not Active') }}</h5>
+    <p class="mb-0 small">{{ _('Local MySQL/MariaDB is not enabled on this server yet. Contact your administrator to activate it — you can still use an External MySQL Server when installing applications from Virtual Hosts.') }}</p>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    <h4 class="alert-heading">{{ _('MySQL/MariaDB Not Configured') }}</h4>
+    <p>{{ _('Limristem Web cannot connect to the database server. Error:') }} {{ setup_error }}</p>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-white">{{ _('Install MariaDB Server') }}</div>
+            <div class="card-body">
+                <p>{{ _('If MariaDB is not installed on this server, Limristem Web can install and secure it for you.') }}</p>
+                <form id="installMysqlForm" onsubmit="startMysqlInstall(event)">
+                    <button type="submit" class="btn btn-primary">{{ _('Install MariaDB & Secure') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-white">{{ _('Connect Existing Server') }}</div>
+            <div class="card-body">
+                <p>{{ _('If MariaDB is already running (localhost), provide the root password to connect.') }}</p>
+                <form method="post" action="{{ url_for('setup_mysql_config') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Root Password') }}</label>
+                        <input type="password" name="root_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-success">{{ _('Save Configuration') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+
+{% if g.is_tenant and account_summary %}
+<div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 small mb-3">
+    <div>
+        <i class="fas fa-shield-alt text-primary me-1"></i>
+        <strong>{{ _('Isolated MySQL Workspace:') }}</strong> {{ _('You can manage only your own databases and users (prefix') }} <code>{{ db_prefix }}</code>).
+    </div>
+    <div class="d-flex gap-3">
+        <span>{{ _('Databases:') }} <strong>{{ account_summary.actual.databases }}</strong> / {{ account_summary.limits.max_databases if account_summary.limits.max_databases > 0 else '∞' }}</span>
+        <span>{{ _('DB Users:') }} <strong>{{ account_summary.actual.db_users }}</strong> / {{ account_summary.limits.max_db_users if account_summary.limits.max_db_users > 0 else '∞' }}</span>
+    </div>
+</div>
+{% endif %}
+
+<div id="dbAjaxAlertContainer"></div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">{{ _('Databases') }}</h5>
+                {% if g.can('databases.write') %}
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createDbModal"><i class="fas fa-plus me-1"></i> {{ _('New DB') }}</button>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for db in databases_info %}
+                    <li class="list-group-item py-3" data-db-row="{{ db.name }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="min-w-0">
+                                <div class="fw-bold text-dark font-monospace">{{ db.name }}</div>
+                                <div class="small text-muted mt-1">
+                                    <span class="badge bg-light text-dark border fw-normal me-1">{{ db.collation }}</span>
+                                    <span class="me-2">{{ db.table_count }} tables</span>
+                                    <span>{{ ((db.size_bytes or 0) / 1024 / 1024)|round(2) }} MB</span>
+                                </div>
+                                {% if db.users %}
+                                <div class="mt-2 d-flex flex-wrap gap-1">
+                                    {% for u in db.users %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-normal d-inline-flex align-items-center gap-1">
+                                        {{ u.user }}@{{ u.host }}
+                                        {% if g.can('databases.write') %}
+                                        <button type="button"
+                                            class="btn btn-link p-0 text-danger text-decoration-none lh-1 js-db-confirm-action"
+                                            data-action="revoke_privilege"
+                                            data-dbname="{{ db.name }}"
+                                            data-username="{{ u.user }}"
+                                            data-host="{{ u.host }}"
+                                            title="{{ _('Revoke') }}">&times;</button>
+                                        {% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if g.can('databases.write') %}
+                            <div class="d-flex flex-shrink-0 gap-1">
+                                <button type="button" class="btn btn-sm btn-light border" data-bs-toggle="modal" data-bs-target="#editDbModal{{ loop.index }}" title="{{ _('Edit Database') }}">
+                                    <i class="fas fa-pen text-secondary"></i>
+                                </button>
+                                <button type="button"
+                                    class="btn btn-sm btn-light border text-danger js-db-confirm-action"
+                                    data-action="delete_db"
+                                    data-dbname="{{ db.name }}"
+                                    data-tables="{{ db.table_count }}"
+                                    title="{{ _('Delete Database') }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-muted py-4 text-center">{{ _('No databases found.') }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">{{ _('Database Users') }}</h5>
+                {% if g.can('databases.write') %}
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal"><i class="fas fa-plus me-1"></i> {{ _('New User') }}</button>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for user in db_users %}
+                    <li class="list-group-item py-3" data-user-row="{{ user.User }}@{{ user.Host }}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="min-w-0">
+                                <div class="fw-bold text-dark font-monospace">{{ user.User }}<span class="text-muted fw-normal">@{{ user.Host }}</span></div>
+                                {% if user.databases %}
+                                <div class="mt-2 d-flex flex-wrap gap-1">
+                                    {% for udb in user.databases %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal d-inline-flex align-items-center gap-1">
+                                        {{ udb }}
+                                        {% if g.can('databases.write') %}
+                                        <button type="button"
+                                            class="btn btn-link p-0 text-danger text-decoration-none lh-1 js-db-confirm-action"
+                                            data-action="revoke_privilege"
+                                            data-dbname="{{ udb }}"
+                                            data-username="{{ user.User }}"
+                                            data-host="{{ user.Host }}"
+                                            title="{{ _('Revoke') }}">&times;</button>
+                                        {% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="small text-muted mt-1">{{ _('No database privileges assigned') }}</div>
+                                {% endif %}
+                            </div>
+                            {% if g.can('databases.write') %}
+                            <div class="d-flex flex-shrink-0 gap-1">
+                                <button type="button" class="btn btn-sm btn-light border" data-bs-toggle="modal" data-bs-target="#editDbUserModal{{ loop.index }}" title="{{ _('Edit User') }}">
+                                    <i class="fas fa-pen text-secondary"></i>
+                                </button>
+                                <button type="button"
+                                    class="btn btn-sm btn-light border text-danger js-db-confirm-action"
+                                    data-action="delete_db_user"
+                                    data-username="{{ user.User }}"
+                                    data-host="{{ user.Host }}"
+                                    title="{{ _('Delete User') }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-muted py-4 text-center">{{ _('No users found.') }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if g.can('databases.write') %}
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">{{ _('Manage Privileges') }}</div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('grant_db_privileges') }}" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4">
+                <label class="form-label">{{ _('Database') }}</label>
+                <select name="dbname" class="form-select" required>
+                    {% for db in databases %}
+                    <option value="{{ db }}">{{ db }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">{{ _('User') }}</label>
+                <select name="user_account" class="form-select" required>
+                    {% for user in db_users %}
+                    <option value="{{ user.User }}@{{ user.Host }}">{{ user.User }}@{{ user.Host }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-success"><i class="fas fa-check me-1"></i> {{ _('Grant All') }}</button>
+                <button type="submit" formaction="{{ url_for('revoke_db_privileges') }}" class="btn btn-outline-danger"><i class="fas fa-ban me-1"></i> {{ _('Revoke All') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for db in databases_info %}
+<!-- Edit DB Modal -->
+<div class="modal fade" id="editDbModal{{ loop.index }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Database: <span class="font-monospace">{{ db.name }}</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{{ url_for('edit_db') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="old_dbname" value="{{ db.name }}">
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Database Name') }}</label>
+                        <input type="text" name="new_dbname" class="form-control font-monospace" value="{{ db.name }}" required pattern="[a-zA-Z0-9_]+" maxlength="64">
+                        <div class="form-text">Renaming creates the new database, moves all tables and user privileges, and removes the old database.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Collation') }}</label>
+                        <select name="collation" class="form-select">
+                            {% if db.collation not in collations %}
+                            <option value="{{ db.collation }}" selected>{{ db.collation }}</option>
+                            {% endif %}
+                            {% for col in collations %}
+                            <option value="{{ col }}" {% if db.collation == col %}selected{% endif %}>{{ col }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                        <button type="submit" class="btn btn-primary">{{ _('Save Changes') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% for user in db_users %}
+{% set user_idx = loop.index %}
+<!-- Edit DB User Modal -->
+<div class="modal fade" id="editDbUserModal{{ user_idx }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit User: <span class="font-monospace">{{ user.User }}@{{ user.Host }}</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{{ url_for('edit_db_user') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="old_username" value="{{ user.User }}">
+                    <input type="hidden" name="old_host" value="{{ user.Host }}">
+                    <input type="hidden" name="sync_databases" value="1">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label">{{ _('Username') }}</label>
+                            <input type="text" name="new_username" class="form-control font-monospace" value="{{ user.User }}" required pattern="[a-zA-Z0-9_]+" maxlength="64">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">{{ _('Host') }}</label>
+                            <input type="text" name="new_host" class="form-control font-monospace" value="{{ user.Host }}" list="dbHostSuggestions" required maxlength="255">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('New Password') }}</label>
+                        <input type="password" name="password" class="form-control" placeholder="{{ _('Leave blank to keep current password (min 10 chars, letters + numbers)') }}" autocomplete="new-password">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Database Access (ALL PRIVILEGES)') }}</label>
+                        <div class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
+                            {% for db in databases %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="databases" value="{{ db }}" id="dbuser_{{ user_idx }}_db_{{ loop.index }}" {% if db in user.databases %}checked{% endif %}>
+                                <label class="form-check-label font-monospace small" for="dbuser_{{ user_idx }}_db_{{ loop.index }}">{{ db }}</label>
+                            </div>
+                            {% else %}
+                            <div class="text-muted small">{{ _('No databases available.') }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                        <button type="submit" class="btn btn-primary">{{ _('Save Changes') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<datalist id="dbHostSuggestions">
+    <option value="localhost">
+    <option value="127.0.0.1">
+    <option value="%">
+</datalist>
+{% endif %}
+{% endif %}
+
+<!-- Create DB Modal -->
+<div class="modal fade" id="createDbModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ _('Create Database') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{{ url_for('create_db') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if manageable_owners and (manageable_owners|length > 1 or not g.is_tenant) %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Owner Account') }}</label>
+                        <select name="owner_user_id" class="form-select">
+                            {% if not g.is_tenant %}
+                            <option value="">System / Unassigned</option>
+                            {% endif %}
+                            {% for ow in manageable_owners %}
+                            <option value="{{ ow.id }}" {% if g.is_tenant and ow.id == g.user.id %}selected{% endif %}>{{ ow.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Database Name') }}</label>
+                        {% if g.is_tenant %}
+                        <div class="input-group">
+                            <span class="input-group-text font-monospace small">{{ db_prefix }}</span>
+                            <input type="text" name="dbname" class="form-control font-monospace" required pattern="[a-zA-Z0-9_]+" maxlength="44" placeholder="myapp">
+                        </div>
+                        <div class="form-text">Your account prefix is enforced automatically.</div>
+                        {% else %}
+                        <input type="text" name="dbname" class="form-control font-monospace" required pattern="[a-zA-Z0-9_]+" maxlength="64">
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Collation') }}</label>
+                        <select name="collation" class="form-select">
+                            {% for col in collations %}
+                            <option value="{{ col }}" {% if col == 'utf8mb4_unicode_ci' %}selected{% endif %}>{{ col }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ _('Create') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ _('Create User') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post" action="{{ url_for('create_db_user') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% if manageable_owners and (manageable_owners|length > 1 or not g.is_tenant) %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Owner Account') }}</label>
+                        <select name="owner_user_id" class="form-select">
+                            {% if not g.is_tenant %}
+                            <option value="">System / Unassigned</option>
+                            {% endif %}
+                            {% for ow in manageable_owners %}
+                            <option value="{{ ow.id }}" {% if g.is_tenant and ow.id == g.user.id %}selected{% endif %}>{{ ow.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label">{{ _('Username') }}</label>
+                            {% if g.is_tenant %}
+                            <div class="input-group">
+                                <span class="input-group-text font-monospace small">{{ db_prefix }}</span>
+                                <input type="text" name="username" class="form-control font-monospace" required pattern="[a-zA-Z0-9_]+" maxlength="32" placeholder="dbuser">
+                            </div>
+                            {% else %}
+                            <input type="text" name="username" class="form-control font-monospace" required pattern="[a-zA-Z0-9_]+" maxlength="64">
+                            {% endif %}
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">{{ _('Host') }}</label>
+                            {% if g.is_tenant %}
+                            <select name="host" class="form-select font-monospace">
+                                <option value="localhost" selected>localhost</option>
+                                <option value="127.0.0.1">127.0.0.1</option>
+                            </select>
+                            {% else %}
+                            <input type="text" name="host" class="form-control font-monospace" value="localhost" list="dbHostSuggestions" required maxlength="255">
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ _('Password') }}</label>
+                        <input type="password" name="password" class="form-control" required placeholder="{{ _('Min 10 chars, letters and numbers') }}" autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ _('Create') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modal for AJAX Delete / Revoke -->
+<div class="modal fade" id="confirmDbActionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger bg-opacity-10 border-bottom-0">
+                <h5 class="modal-title text-danger fw-bold" id="confirmDbActionTitle">
+                    <i class="fas fa-exclamation-triangle me-2"></i>{{ _('Confirm Deletion') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmDbActionMessage" class="mb-2"></p>
+                <p id="confirmDbActionWarning" class="small text-danger mb-0"></p>
+                <div id="confirmDbActionError" class="alert alert-danger py-2 px-3 small mt-3 mb-0 d-none"></div>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal" id="confirmDbActionCancelBtn">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-danger fw-bold" id="confirmDbActionSubmitBtn">
+                    <i class="fas fa-trash me-1"></i> {{ _('Confirm Delete') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Console Modal -->
+<div class="modal fade" id="consoleModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-monospace"><i class="fas fa-terminal"></i> {{ _('Installation Console') }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" disabled id="closeConsoleBtn"></button>
+            </div>
+            <div class="modal-body p-0">
+                <pre id="consoleOutput" class="p-3 m-0" style="height: 400px; overflow-y: auto; font-family: monospace; font-size: 0.9rem; color: #0f0; background: #000;"></pre>
+            </div>
+            <div class="modal-footer border-secondary">
+                <span id="statusText" class="me-auto text-warning"><i class="fas fa-spinner fa-spin"></i> {{ _('Processing...') }}</span>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" disabled id="doneBtn">{{ _('Close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let pollInterval;
+let currentCsrfToken = (document.querySelector('meta[name="csrf-token"]')?.content || "{{ csrf_token() }}");
+
+const DB_ENDPOINTS = {
+    delete_db: "{{ url_for('delete_db') }}",
+    delete_db_user: "{{ url_for('delete_db_user') }}",
+    revoke_privilege: "{{ url_for('revoke_db_privileges') }}",
+    csrf_refresh: "{{ url_for('get_csrf_token') }}",
+    login: "{{ url_for('login') }}"
+};
+
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return (meta && meta.content) ? meta.content : currentCsrfToken;
+}
+
+function setCsrfToken(token) {
+    if (!token) return;
+    currentCsrfToken = token;
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta) meta.setAttribute('content', token);
+    document.querySelectorAll('input[name="csrf_token"]').forEach((el) => {
+        el.value = token;
+    });
+}
+
+async function refreshCsrfToken() {
+    try {
+        const res = await fetch(DB_ENDPOINTS.csrf_refresh, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        if (res.status === 401) {
+            return { ok: false, unauthorized: true };
+        }
+        if (!res.ok) return { ok: false };
+        const data = await res.json();
+        if (data && data.csrf_token) {
+            setCsrfToken(data.csrf_token);
+            return { ok: true, token: data.csrf_token };
+        }
+    } catch (e) {
+        console.error('CSRF refresh failed', e);
+    }
+    return { ok: false };
+}
+
+async function postJsonWithCsrf(url, payload, retryOnCsrf = true) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(payload)
+    });
+    let data = {};
+    try {
+        data = await res.json();
+    } catch (e) {
+        data = { ok: false, error: `Unexpected server response (HTTP ${res.status})` };
+    }
+    if (res.status === 400 && data && data.csrf_error && retryOnCsrf) {
+        const refreshed = await refreshCsrfToken();
+        if (refreshed.ok) {
+            return postJsonWithCsrf(url, payload, false);
+        }
+        if (refreshed.unauthorized) {
+            return { status: 401, ok: false, data: { error: 'Session expired. Please sign in again.' } };
+        }
+    }
+    return { status: res.status, ok: res.ok && data.ok !== false, data };
+}
+
+function showDbAjaxAlert(message, type = 'success') {
+    const container = document.getElementById('dbAjaxAlertContainer');
+    if (!container) return;
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
+    alertDiv.setAttribute('role', 'alert');
+    alertDiv.textContent = message;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'btn-close';
+    closeBtn.setAttribute('data-bs-dismiss', 'alert');
+    alertDiv.appendChild(closeBtn);
+    container.innerHTML = '';
+    container.appendChild(alertDiv);
+}
+
+let pendingDbAction = null;
+let confirmModalInstance = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const modalEl = document.getElementById('confirmDbActionModal');
+    const titleEl = document.getElementById('confirmDbActionTitle');
+    const msgEl = document.getElementById('confirmDbActionMessage');
+    const warnEl = document.getElementById('confirmDbActionWarning');
+    const errEl = document.getElementById('confirmDbActionError');
+    const submitBtn = document.getElementById('confirmDbActionSubmitBtn');
+    const cancelBtn = document.getElementById('confirmDbActionCancelBtn');
+
+    if (!modalEl || !submitBtn) return;
+
+    function getConfirmModal() {
+        if (!confirmModalInstance) {
+            confirmModalInstance = new bootstrap.Modal(modalEl);
+        }
+        return confirmModalInstance;
+    }
+
+    document.querySelectorAll('.js-db-confirm-action').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            const dbname = btn.dataset.dbname || '';
+            const username = btn.dataset.username || '';
+            const host = btn.dataset.host || 'localhost';
+            const tables = btn.dataset.tables || '0';
+
+            errEl.classList.add('d-none');
+            errEl.textContent = '';
+            submitBtn.disabled = false;
+            cancelBtn.disabled = false;
+
+            if (action === 'delete_db') {
+                pendingDbAction = {
+                    action,
+                    url: DB_ENDPOINTS.delete_db,
+                    payload: { dbname },
+                    rowSelector: `[data-db-row="${CSS.escape(dbname)}"]`
+                };
+                titleEl.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Delete Database';
+                msgEl.innerHTML = '';
+                msgEl.append('Are you sure you want to permanently delete database ');
+                const code = document.createElement('code');
+                code.textContent = dbname;
+                msgEl.append(code, '?');
+                warnEl.textContent = `This database currently contains ${tables} table(s). All data will be permanently lost and cannot be recovered.`;
+                submitBtn.innerHTML = '<i class="fas fa-trash me-1"></i> Delete Database';
+            } else if (action === 'delete_db_user') {
+                const account = `${username}@${host}`;
+                pendingDbAction = {
+                    action,
+                    url: DB_ENDPOINTS.delete_db_user,
+                    payload: { username, host },
+                    rowSelector: `[data-user-row="${CSS.escape(account)}"]`
+                };
+                titleEl.innerHTML = '<i class="fas fa-exclamation-triangle me-2"></i>Delete Database User';
+                msgEl.innerHTML = '';
+                msgEl.append('Are you sure you want to permanently delete database user ');
+                const code = document.createElement('code');
+                code.textContent = account;
+                msgEl.append(code, '?');
+                warnEl.textContent = 'Any applications using this database account will immediately lose database access.';
+                submitBtn.innerHTML = '<i class="fas fa-trash me-1"></i> Delete User';
+            } else if (action === 'revoke_privilege') {
+                const account = `${username}@${host}`;
+                pendingDbAction = {
+                    action,
+                    url: DB_ENDPOINTS.revoke_privilege,
+                    payload: { dbname, username, host },
+                    rowSelector: null
+                };
+                titleEl.innerHTML = '<i class="fas fa-ban me-2"></i>Revoke Privileges';
+                msgEl.innerHTML = '';
+                msgEl.append('Revoke all privileges for ');
+                const uCode = document.createElement('code');
+                uCode.textContent = account;
+                const dCode = document.createElement('code');
+                dCode.textContent = dbname;
+                msgEl.append(uCode, ' on database ', dCode, '?');
+                warnEl.textContent = 'The user will no longer be able to access this database until privileges are granted again.';
+                submitBtn.innerHTML = '<i class="fas fa-ban me-1"></i> Revoke Privileges';
+            } else {
+                return;
+            }
+
+            getConfirmModal().show();
+        });
+    });
+
+    submitBtn.addEventListener('click', async () => {
+        if (!pendingDbAction) return;
+        const originalBtnHtml = submitBtn.innerHTML;
+        errEl.classList.add('d-none');
+        errEl.textContent = '';
+        submitBtn.disabled = true;
+        cancelBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Processing...';
+
+        try {
+            const result = await postJsonWithCsrf(pendingDbAction.url, pendingDbAction.payload);
+            if (result.status === 401) {
+                errEl.textContent = 'Your session has expired. Redirecting to login...';
+                errEl.classList.remove('d-none');
+                setTimeout(() => { window.location.href = DB_ENDPOINTS.login; }, 1200);
+                return;
+            }
+            if (!result.ok) {
+                errEl.textContent = (result.data && result.data.error) || 'Operation failed.';
+                errEl.classList.remove('d-none');
+                submitBtn.disabled = false;
+                cancelBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+                return;
+            }
+
+            getConfirmModal().hide();
+            if (pendingDbAction.rowSelector) {
+                const row = document.querySelector(pendingDbAction.rowSelector);
+                if (row) {
+                    row.style.transition = 'opacity 0.25s ease';
+                    row.style.opacity = '0.3';
+                }
+            }
+            showDbAjaxAlert((result.data && result.data.message) || 'Completed successfully.', 'success');
+            setTimeout(() => window.location.reload(), 450);
+        } catch (err) {
+            errEl.textContent = `Request failed: ${err}`;
+            errEl.classList.remove('d-none');
+            submitBtn.disabled = false;
+            cancelBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+        }
+    });
+});
+
+async function startMysqlInstall(event) {
+    event.preventDefault();
+    
+    // Show Modal
+    const modal = new bootstrap.Modal(document.getElementById('consoleModal'));
+    document.getElementById('consoleOutput').textContent = "Starting MySQL installation task...\n";
+    document.getElementById('statusText').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    document.getElementById('closeConsoleBtn').disabled = true;
+    document.getElementById('doneBtn').disabled = true;
+    modal.show();
+    
+    try {
+        const result = await postJsonWithCsrf("{{ url_for('start_mysql_install') }}", {});
+        if (result.ok && result.data && result.data.task_id) {
+            pollLog(result.data.task_id);
+        } else {
+            document.getElementById('consoleOutput').textContent += `Error: ${(result.data && result.data.error) || 'Unknown error'}\n`;
+            enableClose();
+        }
+    } catch (e) {
+        document.getElementById('consoleOutput').textContent += `Request Failed: ${e}\n`;
+        enableClose();
+    }
+}
+
+function pollLog(taskId) {
+    pollInterval = setInterval(async () => {
+        try {
+            // Use url_for to handle proxy prefix correctly
+            const url = "{{ url_for('task_log', task_id='TASK_ID_PLACEHOLDER') }}".replace('TASK_ID_PLACEHOLDER', taskId);
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            const pre = document.getElementById('consoleOutput');
+            pre.textContent = data.content;
+            pre.scrollTop = pre.scrollHeight;
+            
+            if (data.finished) {
+                clearInterval(pollInterval);
+                if (data.exit_code === 0) {
+                    document.getElementById('statusText').innerHTML = '<i class="fas fa-check-circle text-success"></i> Completed Successfully';
+                } else {
+                    document.getElementById('statusText').innerHTML = `<i class="fas fa-times-circle text-danger"></i> Failed (Exit Code: ${data.exit_code})`;
+                }
+                enableClose();
+                document.getElementById('doneBtn').onclick = () => window.location.reload();
+            }
+        } catch (e) {
+            console.error("Polling error", e);
+        }
+    }, 1000);
+}
+
+function enableClose() {
+    document.getElementById('closeConsoleBtn').disabled = false;
+    document.getElementById('doneBtn').disabled = false;
+}
+</script>
+{% endblock %}

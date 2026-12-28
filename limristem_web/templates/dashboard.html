@@ -1,0 +1,437 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Dashboard') }}{% endblock %}
+{% block content %}
+{% if is_tenant and account_summary %}
+<div class="card border mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <h5 class="mb-0 fw-bold text-dark">{{ g.user.nickname or g.user.username }}</h5>
+                <span class="badge bg-primary">{{ g.role_label }}</span>
+                {% if account_summary.allow_over_reselling %}
+                <span class="badge bg-warning text-dark"><i class="fas fa-layer-group me-1"></i>{{ _('Over-Reselling Enabled') }}</span>
+                {% endif %}
+                {% if account_summary.can_edit_nginx %}
+                <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle"><i class="fas fa-code me-1"></i>{{ _('Nginx Config Edit') }}</span>
+                {% endif %}
+            </div>
+            <div class="small text-muted">
+                Home: <code>{{ g.user.home_dir }}</code>
+                {% if not account_summary.allow_over_reselling and g.user_role != 'user' %}
+                · {{ _('Strict pool allocation active (sum of sub-account + host allocations cannot exceed your maximums).') }}
+                {% endif %}
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if g.can('users.read') %}
+            <a href="{{ url_for('users_page') }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-users me-1"></i> {{ _('Accounts') }}</a>
+            {% endif %}
+            <a href="{{ url_for('hosts_page') }}" class="btn btn-primary btn-sm"><i class="fas fa-globe me-1"></i> {{ _('Virtual Hosts & Apps') }}</a>
+            <a href="{{ url_for('databases_page') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-database me-1"></i> {{ _('Databases') }}</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border h-100 mb-0 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold mb-0">{{ _('Disk Space') }}</h6>
+                <i class="fas fa-hdd text-warning"></i>
+            </div>
+            {% set d_lim = account_summary.limits.quota_limit_mb %}
+            {% set d_act = account_summary.actual.disk_mb %}
+            {% set d_alloc = account_summary.allocated.quota_limit_mb %}
+            <div class="fs-4 fw-bold text-dark">{{ d_act }} <span class="fs-6 fw-normal text-muted">/ {{ (d_lim ~ ' MB') if d_lim > 0 else '∞' }}</span></div>
+            <div class="small text-muted mt-1">{{ _('Allocated pool:') }} <strong>{{ d_alloc }} MB</strong></div>
+            {% if d_lim > 0 %}
+            {% set dpct = [((d_alloc if not account_summary.allow_over_reselling else d_act) / d_lim * 100)|int, 100]|min %}
+            <div class="progress mt-2" style="height: 6px;">
+                <div class="progress-bar {% if dpct > 90 %}bg-danger{% elif dpct > 75 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ dpct }}%"></div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border h-100 mb-0 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold mb-0">{{ _('Virtual Hosts') }}</h6>
+                <i class="fas fa-globe text-primary"></i>
+            </div>
+            {% set h_lim = account_summary.limits.max_hosts %}
+            <div class="fs-4 fw-bold text-dark">{{ account_summary.actual.hosts }} <span class="fs-6 fw-normal text-muted">/ {{ h_lim if h_lim > 0 else '∞' }}</span></div>
+            <div class="small text-muted mt-1">{{ _('Allocated slots:') }} <strong>{{ account_summary.allocated.max_hosts }}</strong></div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border h-100 mb-0 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold mb-0">{{ _('MySQL Databases') }}</h6>
+                <i class="fas fa-database text-success"></i>
+            </div>
+            {% set db_lim = account_summary.limits.max_databases %}
+            {% set dbu_lim = account_summary.limits.max_db_users %}
+            <div class="fs-4 fw-bold text-dark">{{ account_summary.actual.databases }} <span class="fs-6 fw-normal text-muted">/ {{ db_lim if db_lim > 0 else '∞' }}</span></div>
+            <div class="small text-muted mt-1">{{ _('DB Users:') }} <strong>{{ account_summary.actual.db_users }}</strong> / {{ dbu_lim if dbu_lim > 0 else '∞' }}</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border h-100 mb-0 p-3">
+            {% if g.can('users.read') %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold mb-0">{{ _('Sub-Accounts') }}</h6>
+                <i class="fas fa-users text-info"></i>
+            </div>
+            {% set s_lim = account_summary.limits.max_sub_users %}
+            <div class="fs-4 fw-bold text-dark">{{ account_summary.actual.sub_users }} <span class="fs-6 fw-normal text-muted">/ {{ s_lim if s_lim > 0 else '∞' }}</span></div>
+            <div class="small text-muted mt-1">{{ _('Traffic used:') }} <strong>{{ account_summary.actual.traffic_mb }} MB</strong></div>
+            {% else %}
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold mb-0">{{ _('Monthly Traffic') }}</h6>
+                <i class="fas fa-exchange-alt text-info"></i>
+            </div>
+            {% set t_lim = account_summary.limits.max_traffic_mb %}
+            <div class="fs-4 fw-bold text-dark">{{ account_summary.actual.traffic_mb }} <span class="fs-6 fw-normal text-muted">/ {{ (t_lim ~ ' MB') if t_lim > 0 else '∞' }}</span></div>
+            <div class="small text-muted mt-1">{{ _('Active hosting plan') }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card border">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-globe text-primary me-2"></i>{{ _('Your Managed Hosts') }}</span>
+        <a href="{{ url_for('hosts_page') }}" class="btn btn-sm btn-outline-primary">{{ _('View All') }}</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('Domain') }}</th>
+                    <th>{{ _('Runtime') }}</th>
+                    <th>SSL</th>
+                    <th>{{ _('Status') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in tenant_hosts %}
+                <tr>
+                    <td class="ps-4 fw-semibold">{{ h.domain }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ 'Static HTML' if h.host_type == 'html' else ('PHP ' ~ h.php_version) }}</span></td>
+                    <td>{% if h.ssl_enabled %}<span class="badge bg-success bg-opacity-10 text-success">{{ _('SSL Active') }}</span>{% else %}<span class="badge bg-light text-muted border">HTTP</span>{% endif %}</td>
+                    <td>{% if h.is_suspended %}<span class="badge bg-danger">{{ _('Suspended') }}</span>{% else %}<span class="badge bg-success">{{ _('Active') }}</span>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">{{ _('No virtual hosts yet. Create your first site from Virtual Hosts.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="row mb-4">
+    <!-- CPU Card -->
+    <div class="col-md-4">
+        <div class="card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold">{{ _('CPU Load') }}</h6>
+                <i class="fas fa-microchip text-purple"></i>
+            </div>
+            <div class="d-flex align-items-baseline">
+                <h2 class="mb-0 me-2">{{ stats.cpu }}%</h2>
+                <small class="text-muted">{{ _('Avg') }}</small>
+            </div>
+            <div class="progress mt-3" style="height: 6px;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ stats.cpu }}%"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- RAM Card -->
+    <div class="col-md-4">
+        <div class="card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold">{{ _('RAM Usage') }}</h6>
+                <i class="fas fa-memory text-green"></i>
+            </div>
+            <div class="d-flex align-items-baseline">
+                <h2 class="mb-0 me-2">{{ stats.ram }}%</h2>
+                <small class="text-muted">{{ (stats.ram_used / 1024 / 1024 / 1024)|round(2) }} GB / {{ (stats.ram_total / 1024 / 1024 / 1024)|round(2) }} GB</small>
+            </div>
+            <div class="progress mt-3" style="height: 6px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: {{ stats.ram }}%"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Storage Card -->
+    <div class="col-md-4">
+        <div class="card h-100 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold">{{ _('Storage') }}</h6>
+                <i class="fas fa-hdd text-warning"></i>
+            </div>
+            <div class="d-flex align-items-baseline">
+                <h2 class="mb-0 me-2">{{ stats.disk }}%</h2>
+                <small class="text-muted">{{ (stats.disk_used / 1024 / 1024 / 1024)|round(2) }} GB / {{ (stats.disk_total / 1024 / 1024 / 1024)|round(2) }} GB</small>
+            </div>
+            <div class="progress mt-3" style="height: 6px;">
+                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ stats.disk }}%"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Network Stats -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-uppercase text-muted small fw-bold">{{ _('Network Traffic') }}</h6>
+                <i class="fas fa-network-wired text-info"></i>
+            </div>
+            <div class="row">
+                <div class="col-md-6 border-end">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="d-flex flex-column">
+                                <h4 class="mb-0">
+                                    {% if stats.speed_recv > 1024*1024 %}
+                                        {{ (stats.speed_recv / 1024 / 1024)|round(2) }} MB/s
+                                    {% elif stats.speed_recv > 1024 %}
+                                        {{ (stats.speed_recv / 1024)|round(2) }} KB/s
+                                    {% else %}
+                                        {{ stats.speed_recv|round(2) }} B/s
+                                    {% endif %}
+                                </h4>
+                                <small class="text-success fw-bold"><i class="fas fa-arrow-down"></i> {{ _('Live Downlink') }}</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex flex-column">
+                                <h4 class="mb-0">
+                                    {% if stats.speed_sent > 1024*1024 %}
+                                        {{ (stats.speed_sent / 1024 / 1024)|round(2) }} MB/s
+                                    {% elif stats.speed_sent > 1024 %}
+                                        {{ (stats.speed_sent / 1024)|round(2) }} KB/s
+                                    {% else %}
+                                        {{ stats.speed_sent|round(2) }} B/s
+                                    {% endif %}
+                                </h4>
+                                <small class="text-primary fw-bold"><i class="fas fa-arrow-up"></i> {{ _('Live Uplink') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 ps-4">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="d-flex flex-column">
+                                <h4 class="mb-0">{{ (stats.net_recv / 1024 / 1024 / 1024)|round(2) }} GB</h4>
+                                <small class="text-muted"><i class="fas fa-arrow-down text-success"></i> {{ _('Incoming') }}</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex flex-column">
+                                <h4 class="mb-0">{{ (stats.net_sent / 1024 / 1024 / 1024)|round(2) }} GB</h4>
+                                <small class="text-muted"><i class="fas fa-arrow-up text-primary"></i> {{ _('Outgoing') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Official Communications (Top 5 from https://feed.crisle.eu/other+web) -->
+    <div class="col-lg-4">
+        <div class="card h-100 mb-0">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-bullhorn text-primary me-2"></i>{{ _('Official Communications') }}</h5>
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2" id="refreshCommBtn" title="{{ _('Refresh feed') }}">
+                    <i class="fas fa-sync-alt small text-muted"></i>
+                </button>
+            </div>
+            <div class="card-body pt-3">
+                <div class="list-group list-group-flush" id="officialCommList">
+                    <div class="text-muted small text-center py-3">
+                        <span class="spinner-border spinner-border-sm me-1"></span> {{ _('Loading communications...') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Alerts (Compact, matching Official Communications) -->
+    <div class="col-lg-4">
+        <div class="card h-100 mb-0">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-bell text-warning me-2"></i>{{ _('Recent Alerts') }}</h5>
+                <a href="{{ url_for('alerts_page') }}" class="small text-decoration-none text-muted">{{ _('View all') }}</a>
+            </div>
+            <div class="card-body pt-3">
+                <div class="list-group list-group-flush">
+                    {% for alert in alerts %}
+                    <div class="list-group-item px-0 py-2 border-bottom-0">
+                        <div class="d-flex w-100 justify-content-between gap-2">
+                            <h6 class="mb-1 text-primary small fw-bold text-truncate">{{ alert.subject }}</h6>
+                            <small class="text-muted flex-shrink-0">{{ alert.timestamp|format_time('%H:%M') }}</small>
+                        </div>
+                        <p class="mb-0 small text-muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ alert.message }}</p>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small text-center my-3">{{ _('No recent alerts.') }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Information -->
+    <div class="col-lg-4">
+        <div class="card h-100 mb-0">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
+                <h5 class="mb-0"><i class="fas fa-server text-info me-2"></i>{{ _('System Information') }}</h5>
+            </div>
+            <div class="card-body pt-3">
+                <div class="mb-3">
+                    <small class="text-uppercase text-muted fw-bold">{{ _('OS Distribution') }}</small>
+                    <p class="h6 mt-1">{{ stats.os_info }}</p>
+                </div>
+                <div class="mb-3">
+                    <small class="text-uppercase text-muted fw-bold">{{ _('Load Average') }}</small>
+                    <p class="h6 mt-1">
+                        {% if stats.load is iterable and stats.load is not string %}
+                            {{ stats.load|map('round', 2)|join(', ') }}
+                        {% else %}
+                            {{ stats.load or 'N/A' }}
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="mb-3">
+                    <small class="text-uppercase text-muted fw-bold">{{ _('RAID Status') }}</small>
+                    <p class="h6 mt-1">
+                        <span class="badge {{ 'bg-success' if 'OK' in stats.raid else 'bg-danger' }}">
+                            {{ stats.raid }}
+                        </span>
+                    </p>
+                </div>
+                <div class="mb-0">
+                    <small class="text-uppercase text-muted fw-bold">{{ _('Web Server') }}</small>
+                    <p class="h6 mt-1 mb-0">Nginx</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const listEl = document.getElementById('officialCommList');
+    const refreshBtn = document.getElementById('refreshCommBtn');
+    if (!listEl) return;
+
+    function formatShortDate(raw) {
+        if (!raw) return '';
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+        return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
+    }
+
+    function renderItems(items) {
+        listEl.textContent = '';
+        if (!Array.isArray(items) || items.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'text-muted small text-center my-3';
+            p.textContent = {{ _('No official communications available.') | tojson }};
+            listEl.appendChild(p);
+            return;
+        }
+        items.slice(0, 5).forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'list-group-item px-0 py-2 border-bottom-0';
+
+            const head = document.createElement('div');
+            head.className = 'd-flex w-100 justify-content-between align-items-start gap-2';
+
+            const titleWrap = document.createElement('h6');
+            titleWrap.className = 'mb-1 small fw-bold text-truncate';
+            if (item.url && /^https?:\/\//i.test(item.url)) {
+                const a = document.createElement('a');
+                a.href = item.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'text-primary text-decoration-none';
+                a.textContent = item.title || 'Update';
+                titleWrap.appendChild(a);
+            } else {
+                titleWrap.classList.add('text-primary');
+                titleWrap.textContent = item.title || 'Update';
+            }
+
+            const dateEl = document.createElement('small');
+            dateEl.className = 'text-muted flex-shrink-0';
+            dateEl.textContent = formatShortDate(item.published_at);
+
+            head.appendChild(titleWrap);
+            head.appendChild(dateEl);
+            row.appendChild(head);
+
+            if (item.summary) {
+                const desc = document.createElement('p');
+                desc.className = 'mb-1 small text-muted';
+                desc.style.display = '-webkit-box';
+                desc.style.webkitLineClamp = '2';
+                desc.style.webkitBoxOrient = 'vertical';
+                desc.style.overflow = 'hidden';
+                desc.textContent = item.summary;
+                row.appendChild(desc);
+            }
+
+            if (Array.isArray(item.tags) && item.tags.length > 0) {
+                const tagBar = document.createElement('div');
+                tagBar.className = 'd-flex flex-wrap gap-1';
+                item.tags.slice(0, 4).forEach((t) => {
+                    const b = document.createElement('span');
+                    b.className = 'badge bg-light text-secondary border fw-normal';
+                    b.style.fontSize = '0.65rem';
+                    b.textContent = t;
+                    tagBar.appendChild(b);
+                });
+                row.appendChild(tagBar);
+            }
+
+            listEl.appendChild(row);
+        });
+    }
+
+    async function loadCommunications(force) {
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+            const url = "{{ url_for('api_official_communications') }}" + (force ? '?refresh=1' : '');
+            const res = await fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            });
+            const data = await res.json().catch(() => ({}));
+            renderItems(data.items || []);
+        } catch (_) {
+            renderItems([]);
+        } finally {
+            if (refreshBtn) refreshBtn.disabled = false;
+        }
+    }
+
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => loadCommunications(true));
+    }
+    loadCommunications(false);
+});
+</script>
+{% endif %}
+{% endblock %}

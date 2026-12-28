@@ -1,0 +1,142 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('API Tokens') }}{% endblock %}
+{% block content %}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-none border">
+            <div class="card-header bg-white fw-bold">{{ _('Create token') }}</div>
+            <div class="card-body">
+                <div id="newTokenBanner" class="alert alert-warning {% if not new_token %}d-none{% endif %}">
+                    <strong>{{ _('Copy this token now') }}</strong> — {{ _('it will not be shown again.') }}
+                    <pre id="newTokenValue" class="bg-dark text-white p-2 rounded mt-2 mb-0 small user-select-all" style="white-space:pre-wrap;word-break:break-all;">{{ new_token or '' }}</pre>
+                </div>
+                <form id="createApiTokenForm" method="post" action="{{ url_for('api_tokens_page') }}" data-custom-ajax="1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Name') }}</label>
+                        <input type="text" name="name" id="apiTokenNameInput" class="form-control" placeholder="ci-bot" maxlength="80" required>
+                    </div>
+                    <button type="submit" id="createApiTokenBtn" class="btn btn-primary">{{ _('Generate') }}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-none border mt-4">
+            <div class="card-header bg-white fw-bold">{{ _('Usage') }}</div>
+            <div class="card-body small">
+<pre class="bg-light border rounded p-2 mb-2">curl -sS -H "Authorization: Bearer YOUR_TOKEN" \
+  https://HOST:4316/api/v1/firewall/status</pre>
+<pre class="bg-light border rounded p-2 mb-2">curl -sS -X POST -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"allow","direction":"in","protocol":"tcp","port":"8080","source":"203.0.113.10","position":1}' \
+  https://HOST:4316/api/v1/firewall/rules</pre>
+<pre class="bg-light border rounded p-2 mb-2">curl -sS -X PATCH -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"limit","comment":"rate-limit"}' \
+  https://HOST:4316/api/v1/firewall/rules/1
+# Also: POST /rules/&lt;id&gt;/toggle · DELETE /rules/&lt;id&gt; · DELETE /system-rules/&lt;n&gt;
+#       POST /sync · POST /defaults · POST /logging · POST /bootstrap</pre>
+<pre class="bg-light border rounded p-2 mb-0"># CLI (on server, as root)
+cd /opt/limristem-web && source venv/bin/activate
+export FLASK_APP=app:create_app
+flask firewall allow --port 8080 --proto tcp --from 203.0.113.10
+flask firewall edit 1 --action limit --comment "ssh-rl"
+flask firewall toggle 1
+flask firewall sync
+flask firewall status</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-none border">
+            <div class="card-header bg-white fw-bold">{{ _('Your tokens') }}</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">{{ _('Name') }}</th>
+                            <th>{{ _('Prefix') }}</th>
+                            <th>{{ _('Created') }}</th>
+                            <th>{{ _('Last used') }}</th>
+                            <th class="text-end pe-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="apiTokensTbody">
+                        {% for t in tokens %}
+                        <tr>
+                            <td class="ps-3">{{ t.name }}</td>
+                            <td><code>{{ t.token_prefix }}…</code></td>
+                            <td class="small text-muted">{{ t.created_at }}</td>
+                            <td class="small text-muted">{{ t.last_used_at or '—' }}</td>
+                            <td class="text-end pe-3">
+                                <form method="post" action="{{ url_for('delete_api_token', token_id=t.id) }}" class="d-inline"
+                                      data-confirm="{{ _('Revoke this token?') }}" data-confirm-title="{{ _('Revoke API Token') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Revoke') }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr id="noTokensRow"><td colspan="5" class="text-center text-muted py-4">{{ _('No tokens yet.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('createApiTokenForm');
+    if (!form) return;
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const btn = document.getElementById('createApiTokenBtn');
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating...';
+        try {
+            const fd = new FormData(form);
+            const res = await window.LimristemAjax.fetchWithCsrf(form.action, { method: 'POST', body: fd });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok && data.token) {
+                document.getElementById('newTokenValue').textContent = data.token;
+                document.getElementById('newTokenBanner').classList.remove('d-none');
+                document.getElementById('apiTokenNameInput').value = '';
+                const emptyRow = document.getElementById('noTokensRow');
+                if (emptyRow) emptyRow.remove();
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-3"></td>
+                    <td><code></code></td>
+                    <td class="small text-muted"></td>
+                    <td class="small text-muted">—</td>
+                    <td class="text-end pe-3">
+                        <form method="post" class="d-inline" data-confirm="Revoke this token?" data-confirm-title="Revoke API Token">
+                            <input type="hidden" name="csrf_token" value="">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+                        </form>
+                    </td>`;
+                tr.children[0].textContent = data.name;
+                tr.children[1].querySelector('code').textContent = data.prefix + '…';
+                tr.children[2].textContent = data.created_at;
+                const delForm = tr.querySelector('form');
+                delForm.action = data.delete_url;
+                delForm.querySelector('input[name="csrf_token"]').value = window.LimristemAjax.getCsrf();
+                document.getElementById('apiTokensTbody').prepend(tr);
+                window.LimristemAjax.showToast(data.message || 'API token created.', 'success');
+            } else {
+                window.LimristemAjax.showToast(data.error || 'Failed to generate token.', 'danger');
+            }
+        } catch (err) {
+            window.LimristemAjax.showToast('Network error: ' + err, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = origText;
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1209 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Virtual Hosts') }}{% endblock %}
+{% block content %}
+
+<!-- Main Tabs -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white p-0 pt-3 border-bottom-0">
+        <ul class="nav nav-tabs nav-tabs-custom px-4" id="mainTab" role="tablist">
+            {% if g.can('users.read') %}
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('users_page') }}">{{ _('Accounts & Resellers') }}</a>
+            </li>
+            {% endif %}
+            <li class="nav-item">
+                <a class="nav-link active" href="{{ url_for('hosts_page') }}">{{ _('Virtual Hosts') }}</a>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="card-body bg-light bg-opacity-25 rounded-bottom">
+        <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+            <h5 class="mb-0 fw-bold text-dark">{{ _('Managed Sites') }}</h5>
+            {% if g.can('hosts.write') %}
+            <button class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#createHostModal">
+                <i class="fas fa-plus me-1"></i> {{ _('Create Host') }}
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="list-group shadow-sm rounded-3 border-0">
+            {% for host in hosts %}
+            <div class="list-group-item p-4 border-start-0 border-end-0 {% if not loop.last %}border-bottom{% endif %}">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center">
+                        <div class="rounded-circle bg-white shadow-sm p-3 me-3 text-primary d-flex align-items-center justify-content-center" style="width:50px;height:50px;">
+                            <i class="fas fa-globe fa-lg"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1 fw-bold text-dark" style="font-size:1.1rem;">
+                                {{ host.domain }}
+                                {% if host.is_default %}
+                                <span class="badge bg-primary ms-2" style="font-size: 0.7rem;">{{ _('Default') }}</span>
+                                {% endif %}
+                            </h6>
+                            <div>
+                                {% if user_lookup and user_lookup.get(host.user_id) %}
+                                <span class="badge bg-light text-secondary border fw-normal me-1"><i class="fas fa-user me-1"></i>{{ user_lookup.get(host.user_id).username }}</span>
+                                {% endif %}
+                                <span class="badge bg-white text-dark border shadow-sm fw-normal">{{ 'Static HTML' if host.host_type == 'html' else ('PHP ' ~ host.php_version) }}</span>
+                                {% if host.ssl_enabled %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success fw-normal" {% if host.ssl_expiry %}title="Expires: {{ host.ssl_expiry|format_time('%Y-%m-%d') }}"{% endif %}>
+                                    <i class="fas fa-lock me-1"></i> SSL {{ host.ssl_provider }}
+                                    {% if host.ssl_expiry %}({{ host.ssl_expiry|format_time('%b %d, %Y') }}){% endif %}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-muted border fw-normal"><i class="fas fa-lock-open me-1"></i> {{ _('No SSL') }}</span>
+                                {% endif %}
+                                {% for iapp in (installed_apps_map.get(host.id, []) if installed_apps_map else []) %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-normal ms-1">
+                                    <i class="fas fa-cube me-1"></i>{{ iapp.platform_name }} ({{ iapp.subpath }})
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% if g.can('hosts.write') %}
+                    <div class="d-flex flex-wrap gap-1">
+                        {% if g.can('apps.install') %}
+                        <button type="button"
+                            class="btn btn-outline-primary btn-sm shadow-sm js-open-install-app"
+                            data-host-id="{{ host.id }}"
+                            data-domain="{{ host.domain }}"
+                            data-php="{{ host.php_version }}"
+                            data-host-type="{{ host.host_type or 'php' }}"
+                            data-owner-id="{{ host.user_id }}"
+                            title="{{ _('Install Software / CMS') }}">
+                            <i class="fas fa-magic me-1"></i> {{ _('Install App') }}
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-light btn-sm text-muted border shadow-sm" data-bs-toggle="modal" data-bs-target="#editHostModal{{ host.id }}" title="{{ _('Edit Config') }}"><i class="fas fa-cog"></i> {{ _('Manage') }}</button>
+                        <form method="post" action="{{ url_for('delete_host', host_id=host.id) }}" class="d-inline"
+                              data-confirm="{{ _('Are you sure you want to delete this virtual host? This cannot be undone.') }}"
+                              data-confirm-title="{{ _('Delete Virtual Host') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-light btn-sm text-danger border shadow-sm" title="{{ _('Delete') }}"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="bg-light p-3 rounded-3 small text-muted mt-3 border">
+                    <div class="row g-2">
+                        <div class="col-md-6 font-monospace text-break">
+                            <i class="fas fa-folder me-2 text-secondary"></i> {{ host.root_dir }}
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            {% if host.is_suspended %}
+                                <span class="badge bg-danger">{{ _('SUSPENDED') }} ({{ host.suspension_reason }})</span>
+                                {% if g.can('hosts.write') %}
+                                <form method="post" action="{{ url_for('toggle_host_status', host_id=host.id) }}" class="d-inline ms-2">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="unsuspend">
+                                    <button type="submit" class="btn btn-xs btn-success py-0" style="font-size: 0.7rem;">{{ _('Unsuspend') }}</button>
+                                </form>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-success">{{ _('ACTIVE') }}</span>
+                                {% if g.can('hosts.write') %}
+                                <form method="post" action="{{ url_for('toggle_host_status', host_id=host.id) }}" class="d-inline ms-2">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="suspend">
+                                    <button type="submit" class="btn btn-xs btn-outline-danger py-0" style="font-size: 0.7rem;">{{ _('Suspend') }}</button>
+                                </form>
+                                {% endif %}
+                            {% endif %}
+                            {% if g.can('hosts.write') %}
+                            <form method="post" action="{{ url_for('refresh_host', host_id=host.id) }}" class="d-inline ms-1">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-xs btn-light border py-0" title="{{ _('Refresh Config') }}"><i class="fas fa-sync"></i></button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 border-top pt-2 mt-2">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <span><i class="fas fa-exchange-alt me-1"></i> {{ _('Traffic') }}: <strong>{{ ((host.current_traffic_bytes or 0) / 1024 / 1024)|round(2) }} MB</strong> {% if (host.traffic_limit_mb or 0) > 0 %}/ {{ host.traffic_limit_mb }} MB{% else %}/ ∞{% endif %}</span>
+                                <span><i class="fas fa-tachometer-alt me-1"></i> Uplink: <strong>{{ (host.speed_limit_kbps ~ ' KB/s') if (host.speed_limit_kbps or 0) > 0 else '∞' }}</strong> · IOPS: <strong>{{ host.iops_limit if (host.iops_limit or 0) > 0 else '∞' }}</strong></span>
+                                <span><i class="fas fa-hdd me-1"></i> {{ _('Disk') }}: <strong>{{ ((host.current_disk_usage or 0) / 1024 / 1024)|round(2) }} MB</strong> {% if (host.quota_limit_mb or 0) > 0 %}/ {{ host.quota_limit_mb }} MB{% else %}/ ∞{% endif %}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="p-5 text-center text-muted">
+                <i class="fas fa-wind fa-3x mb-3 text-light"></i>
+                <p>{{ _('No hosts found. Create one to get started.') }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="createHostModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">{{ _('New Virtual Host') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="post" action="{{ url_for('create_host') }}" id="createHostForm" data-custom-ajax="1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div id="createHostError" class="alert alert-danger py-2 small d-none"></div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label text-muted small fw-bold">{{ _('Domain Name') }}</label>
+                            <input type="text" name="domain" class="form-control" placeholder="example.com" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label text-muted small fw-bold">{{ _('PHP Version') }}</label>
+                            <select name="php_version" id="createHostPhpVersion" class="form-select">
+                                {% for version in php_versions %}
+                                <option value="{{ version }}">{{ version }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small fw-bold">{{ _('Host Type') }}</label>
+                            <select name="host_type" id="createHostType" class="form-select">
+                                <option value="php">{{ _('PHP Application') }}</option>
+                                <option value="html">{{ _('Static HTML') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small fw-bold">{{ _('Template') }}</label>
+                            <select name="template" class="form-select">
+                                <option value="default">Default</option>
+                                <option value="wordpress">WordPress</option>
+                                <option value="symfony">Symfony</option>
+                                <option value="laravel">Laravel</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">User (Owner)</label>
+                        <select name="user_id" id="createHostOwner" class="form-select" required>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if g.can('apps.install') %}
+                    <div class="border rounded-3 bg-light p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="small text-primary fw-bold text-uppercase mb-0"><i class="fas fa-magic me-1"></i> Automatic Software Install (Optional)</h6>
+                            <span class="badge {% if local_mysql_active %}bg-success bg-opacity-10 text-success border border-success-subtle{% else %}bg-warning bg-opacity-25 text-dark{% endif %}" style="font-size:0.7rem;">
+                                {{ 'Local MySQL Active' if local_mysql_active else 'Local MySQL Inactive (External Supported)' }}
+                            </span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">Platform to Install</label>
+                            <select name="install_platform" id="createHostPlatform" class="form-select form-select-sm">
+                                <option value="">None (empty site)</option>
+                            </select>
+                            <div id="createHostPlatformNote" class="form-text small"></div>
+                        </div>
+
+                        <div id="createHostDbSection" class="border-top pt-2 mt-2 d-none">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">MySQL Mode</label>
+                                    <select name="db_mode" id="createHostDbMode" class="form-select form-select-sm">
+                                        <option value="local_create">Auto-Create Local Database & User</option>
+                                        <option value="local_existing">Use Existing Owned Local Database</option>
+                                        <option value="external">External MySQL Server</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Table Prefix (WordPress)</label>
+                                    <input type="text" name="table_prefix" id="createHostTablePrefix" class="form-control form-control-sm font-monospace" value="wp_" maxlength="20">
+                                </div>
+                            </div>
+
+                            <div id="createHostDbCreds" class="row g-2 mb-2 d-none">
+                                <div class="col-md-8 create-ext-only">
+                                    <label class="form-label small mb-1">External MySQL Host</label>
+                                    <input type="text" name="db_host" id="createHostDbHost" class="form-control form-control-sm font-monospace" placeholder="db.example.com">
+                                </div>
+                                <div class="col-md-4 create-ext-only">
+                                    <label class="form-label small mb-1">Port</label>
+                                    <input type="number" name="db_port" id="createHostDbPort" class="form-control form-control-sm" value="3306" min="1" max="65535">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Database Name</label>
+                                    <input type="text" name="db_name" id="createHostDbName" class="form-control form-control-sm font-monospace" list="ownedDbSuggestions" placeholder="my_database">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">MySQL User</label>
+                                    <input type="text" name="db_user" id="createHostDbUser" class="form-control form-control-sm font-monospace" list="ownedDbUserSuggestions" placeholder="my_user">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">MySQL Password</label>
+                                    <input type="password" name="db_password" id="createHostDbPass" class="form-control form-control-sm" autocomplete="new-password">
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="createHostTestDbBtn">
+                                    <i class="fas fa-plug me-1"></i> {{ _('Test MySQL Connection') }}
+                                </button>
+                                <span id="createHostTestDbStatus" class="small text-muted">Connection check required before install</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <h6 class="small text-muted fw-bold text-uppercase mt-4 mb-3">{{ _('Limits & Quotas') }}</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                             <label class="form-label small">Uplink Speed (KB/s)</label>
+                             <input type="number" name="speed_limit" class="form-control form-control-sm" placeholder="0 = Auto / Unlimited" value="0" min="0">
+                             <div class="form-text small">0 = Auto-divide across hosts (or Unlimited)</div>
+                        </div>
+                        <div class="col-md-4">
+                             <label class="form-label small">Disk IOPS Limit</label>
+                             <input type="number" name="iops_limit" class="form-control form-control-sm" placeholder="0 = Auto / Unlimited" value="0" min="0">
+                             <div class="form-text small">0 = Auto-divide across hosts (or Unlimited)</div>
+                        </div>
+                        <div class="col-md-4">
+                             <label class="form-label small">Connections</label>
+                             <input type="number" name="conn_limit" class="form-control form-control-sm" placeholder="10" value="10" min="1">
+                        </div>
+                        <div class="col-md-6">
+                             <label class="form-label small">Traffic (MB/Mo, 0 = Unlimited)</label>
+                             <input type="number" name="traffic_limit" class="form-control form-control-sm" placeholder="Unlimited" value="0" min="0">
+                        </div>
+                        <div class="col-md-6">
+                             <label class="form-label small">Disk Quota (MB, 0 = Unlimited)</label>
+                             <input type="number" name="quota_mb" class="form-control form-control-sm" placeholder="Unlimited" value="0" min="0">
+                        </div>
+                    </div>
+                    
+                    <h6 class="small text-muted fw-bold text-uppercase mt-4 mb-3">Nginx Timeouts & Payload</h6>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                             <label class="form-label small">Max Body (MB)<br><small class="text-muted">0 = default 10</small></label>
+                             <input type="number" name="ng_max_body" class="form-control form-control-sm" placeholder="0" value="0" min="0" max="1024">
+                        </div>
+                        <div class="col-md-3">
+                             <label class="form-label small">Body Timeout (s)<br><small class="text-muted">0 = default 10</small></label>
+                             <input type="number" name="ng_body_timeout" class="form-control form-control-sm" placeholder="0" value="0" min="0" max="3600">
+                        </div>
+                        <div class="col-md-3">
+                             <label class="form-label small">Header Timeout (s)<br><small class="text-muted">0 = default 10</small></label>
+                             <input type="number" name="ng_header_timeout" class="form-control form-control-sm" placeholder="0" value="0" min="0" max="3600">
+                        </div>
+                        <div class="col-md-3">
+                             <label class="form-label small">Keepalive (s)<br><small class="text-muted">0 = default 15</small></label>
+                             <input type="number" name="ng_keepalive" class="form-control form-control-sm" placeholder="0" value="0" min="0" max="3600">
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <button type="button" class="btn btn-light me-2 text-muted" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold" id="createHostSubmitBtn">Create Host</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSSLFields(select, id) {
+    var manualDiv = document.getElementById('manualSSL' + id);
+    var caDiv = document.getElementById('caSelection' + id);
+    if (select.value === 'manual') {
+        manualDiv.style.display = 'block';
+    } else {
+        manualDiv.style.display = 'none';
+    }
+    
+    if (caDiv) {
+        if (select.value === 'self') {
+            caDiv.style.display = 'block';
+        } else {
+            caDiv.style.display = 'none';
+        }
+    }
+}
+</script>
+
+{% for host in hosts %}
+<!-- Edit Modal per host -->
+<div class="modal fade" id="editHostModal{{ host.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom-0">
+                <h5 class="modal-title fw-bold">Manage {{ host.domain }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body p-0">
+                <!-- Integrated Tabs in Modal -->
+                <div class="card shadow-none border-0">
+                    <div class="card-header bg-light p-0 pt-2 border-bottom">
+                        <ul class="nav nav-tabs nav-tabs-custom px-4" id="myTab{{ host.id }}" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#general{{ host.id }}" type="button">General</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#ssl{{ host.id }}" type="button">SSL Security</button>
+                            </li>
+                             <li class="nav-item">
+                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#php{{ host.id }}" type="button">PHP Engine</button>
+                             </li>
+                             <li class="nav-item">
+                                 <button class="nav-link" data-bs-toggle="tab" data-bs-target="#config{{ host.id }}" type="button" onclick="loadConfig('{{ host.id }}')">Config</button>
+                             </li>
+                        </ul>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="general{{ host.id }}">
+                                <form method="post" action="{{ url_for('update_host_settings', host_id=host.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Host Type</label>
+                                            <select name="host_type" class="form-select">
+                                                <option value="php" {% if host.host_type == 'php' %}selected{% endif %}>PHP</option>
+                                                <option value="html" {% if host.host_type == 'html' %}selected{% endif %}>HTML</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">App Template</label>
+                                            <select name="template" class="form-select">
+                                                <option value="default" {% if host.template == 'default' %}selected{% endif %}>Default</option>
+                                                <option value="wordpress" {% if host.template == 'wordpress' %}selected{% endif %}>WordPress</option>
+                                                <option value="symfony" {% if host.template == 'symfony' %}selected{% endif %}>Symfony</option>
+                                                <option value="laravel" {% if host.template == 'laravel' %}selected{% endif %}>Laravel</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label">PHP Version</label>
+                                        <select name="php_version" class="form-select">
+                                            {% for version in php_versions %}
+                                            <option value="{{ version }}" {% if host.php_version == version %}selected{% endif %}>{{ version }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    
+                                    <h6 class="text-muted fw-bold small text-uppercase mb-3">Resource Limits</h6>
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <label class="form-label small">Uplink Speed (KB/s, 0 = Auto/Unlimited)</label>
+                                            <input type="number" name="speed_limit" class="form-control" value="{{ host.speed_limit_kbps or 0 }}" min="0">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Disk IOPS (0 = Auto/Unlimited)</label>
+                                            <input type="number" name="iops_limit" class="form-control" value="{{ host.iops_limit or 0 }}" min="0">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Connections</label>
+                                            <input type="number" name="conn_limit" class="form-control" value="{{ host.max_concurrent_connections or 10 }}" min="1">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Traffic (MB)</label>
+                                            <input type="number" name="traffic_limit" class="form-control" value="{{ host.traffic_limit_mb or 0 }}" min="0">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small">Disk Quota (MB)</label>
+                                            <input type="number" name="quota_mb" class="form-control" value="{{ host.quota_limit_mb or 0 }}" min="0">
+                                        </div>
+                                    </div>
+                                    
+                                    <h6 class="text-muted fw-bold small text-uppercase mt-4 mb-3">Nginx Timeouts & Payload</h6>
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <label class="form-label small">Max Body Size (MB) <small class="text-muted">(0 = default 10)</small></label>
+                                            <input type="number" name="ng_max_body" class="form-control" value="{{ host.nginx_max_body_size_mb or 0 }}" min="0" max="1024">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Keepalive Timeout (s) <small class="text-muted">(0 = default 15)</small></label>
+                                            <input type="number" name="ng_keepalive" class="form-control" value="{{ host.nginx_keepalive_timeout or 0 }}" min="0" max="3600">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Body Timeout (s) <small class="text-muted">(0 = default 10)</small></label>
+                                            <input type="number" name="ng_body_timeout" class="form-control" value="{{ host.nginx_client_body_timeout or 0 }}" min="0" max="3600">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small">Header Timeout (s) <small class="text-muted">(0 = default 10)</small></label>
+                                            <input type="number" name="ng_header_timeout" class="form-control" value="{{ host.nginx_client_header_timeout or 0 }}" min="0" max="3600">
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-top text-end">
+                                        <button type="submit" class="btn btn-primary fw-bold">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="tab-pane fade" id="ssl{{ host.id }}">
+                                <form method="post" action="{{ url_for('update_host_ssl', host_id=host.id) }}" data-custom-ajax="1" onsubmit="handleSSLSubmit(event, this)">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold">SSL Provider</label>
+                                        <select name="ssl_type" class="form-select" onchange="toggleSSLFields(this, '{{ host.id }}')">
+                                            <option value="none" {% if not host.ssl_enabled %}selected{% endif %}>Disabled (HTTP Only)</option>
+                                            <option value="manual" {% if host.ssl_enabled and host.ssl_provider == 'manual' %}selected{% endif %}>Manual Certificate Upload</option>
+                                            <option value="self" {% if host.ssl_enabled and host.ssl_provider == 'self' %}selected{% endif %}>Self-Signed (Development)</option>
+                                            <option value="letsencrypt" {% if host.ssl_enabled and host.ssl_provider == 'letsencrypt' %}selected{% endif %}>Let's Encrypt (Automated)</option>
+                                        </select>
+                                    </div>
+                                    <div id="manualSSL{{ host.id }}" style="{% if host.ssl_enabled and host.ssl_provider == 'manual' %}display:block{% else %}display:none{% endif %};" class="bg-light p-3 rounded mb-3">
+                                        <div class="mb-3">
+                                            <label class="small fw-bold">Certificate (PEM/CRT)</label>
+                                            <textarea name="cert_content" class="form-control font-monospace small" rows="4"></textarea>
+                                        </div>
+                                        <div class="mb-0">
+                                            <label class="small fw-bold">Private Key (KEY)</label>
+                                            <textarea name="key_content" class="form-control font-monospace small" rows="4"></textarea>
+                                        </div>
+                                    </div>
+                                    <div id="caSelection{{ host.id }}" style="{% if host.ssl_enabled and host.ssl_provider == 'self' %}display:block{% else %}display:none{% endif %};" class="bg-light p-3 rounded mb-3">
+                                        <label class="small fw-bold">Certificate Authority</label>
+                                        <select name="ca_id" class="form-select">
+                                            <option value="">Default (No CA)</option>
+                                            <option value="new_ca">Generate New CA</option>
+                                            {% for ca in cas %}
+                                            <option value="{{ ca.id }}">{{ ca.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="text-end">
+                                        <button type="submit" class="btn btn-primary fw-bold">Update SSL</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="tab-pane fade" id="php{{ host.id }}">
+                                <form method="post" action="{{ url_for('update_host_settings', host_id=host.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <!-- Hidden fields -->
+                                    <input type="hidden" name="php_version" value="{{ host.php_version }}">
+                                    <input type="hidden" name="speed_limit" value="{{ host.speed_limit_kbps or 0 }}">
+                                    <input type="hidden" name="iops_limit" value="{{ host.iops_limit or 0 }}">
+                                    <input type="hidden" name="conn_limit" value="{{ host.max_concurrent_connections or 10 }}">
+                                    <input type="hidden" name="traffic_limit" value="{{ host.traffic_limit_mb or 0 }}">
+                                    <input type="hidden" name="quota_mb" value="{{ host.quota_limit_mb or 0 }}">
+                                    <input type="hidden" name="ng_max_body" value="{{ host.nginx_max_body_size_mb or 0 }}">
+                                    <input type="hidden" name="ng_body_timeout" value="{{ host.nginx_client_body_timeout or 0 }}">
+                                    <input type="hidden" name="ng_header_timeout" value="{{ host.nginx_client_header_timeout or 0 }}">
+                                    <input type="hidden" name="ng_keepalive" value="{{ host.nginx_keepalive_timeout or 0 }}">
+                                    
+                                    <div class="alert alert-info py-2 small"><i class="fas fa-info-circle me-1"></i> Advanced PHP-FPM Pool Settings</div>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Process Manager</label>
+                                            <select name="php_pm" class="form-select form-select-sm">
+                                                <option value="ondemand" {% if host.php_pm == 'ondemand' %}selected{% endif %}>OnDemand (Recommended)</option>
+                                                <option value="dynamic" {% if host.php_pm == 'dynamic' %}selected{% endif %}>Dynamic</option>
+                                                <option value="static" {% if host.php_pm == 'static' %}selected{% endif %}>Static</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold">Max Children</label>
+                                            <input type="number" name="php_max_children" class="form-control form-control-sm" value="{{ host.php_max_children or 5 }}">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold">Memory Limit</label>
+                                            <input type="text" name="php_memory_limit" class="form-control form-control-sm" value="{{ host.php_memory_limit or '128M' }}">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold">Upload Max</label>
+                                            <input type="text" name="php_upload_max_filesize" class="form-control form-control-sm" value="{{ host.php_upload_max_filesize or '10M' }}">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-bold">Max Exec Time</label>
+                                            <input type="number" name="php_max_execution_time" class="form-control form-control-sm" value="{{ host.php_max_execution_time or 30 }}">
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 text-end">
+                                        <button type="submit" class="btn btn-primary fw-bold">Apply PHP Config</button>
+                                    </div>
+                                </form>
+                            </div>
+                            {% set can_edit_this_nginx = g.can('settings.write') or g.can('hosts.edit_nginx_tenant') %}
+                            <div class="tab-pane fade" id="config{{ host.id }}">
+                                <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <small class="text-danger fw-bold">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        {% if g.is_tenant and can_edit_this_nginx %}
+                                        Tenant Nginx Editor (strict security sandbox & syntax checks enforced before reload).
+                                        {% elif not can_edit_this_nginx %}
+                                        Nginx editing is disabled for your account (read-only).
+                                        {% else %}
+                                        Advanced: Editing Nginx Config manually.
+                                        {% endif %}
+                                    </small>
+                                    <span class="badge bg-dark">{{ 'Sandbox Validated' if g.is_tenant else 'Nginx Config' }}</span>
+                                </div>
+                                <textarea id="configEditor{{ host.id }}" class="form-control font-monospace bg-dark text-white small mb-3 border-0" rows="15" style="font-size:0.8rem;" {% if not can_edit_this_nginx %}readonly{% endif %}></textarea>
+                                {% if can_edit_this_nginx %}
+                                <div class="text-end">
+                                    <button type="button" class="btn btn-success fw-bold" onclick="saveConfig('{{ host.id }}')"><i class="fas fa-save me-1"></i> Write Configuration</button>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+async function loadConfig(hostId) {
+    const textarea = document.getElementById('configEditor' + hostId);
+    textarea.value = "Loading...";
+    try {
+        const res = await fetch("{{ url_for('get_host_config', host_id=0) }}".replace(/\/0$/, '/' + hostId));
+        let data;
+        try {
+            data = await res.json();
+        } catch (parseErr) {
+            textarea.value = "Error: Server returned an unexpected response (HTTP " + res.status + "). Please refresh the page and try again.";
+            return;
+        }
+        if (data.error) textarea.value = "Error: " + data.error;
+        else textarea.value = data.content;
+    } catch (e) {
+        textarea.value = "Fetch Error: " + e;
+    }
+}
+
+async function saveConfig(hostId) {
+    const content = document.getElementById('configEditor' + hostId).value;
+    const confirmed = await window.LimristemAjax.confirm(
+        "Write this Nginx configuration and test/reload Nginx? Invalid syntax will be rejected automatically.",
+        { title: "Save Nginx Configuration", confirmText: "Write & Reload", confirmClass: "btn-success", icon: "fa-code text-primary" }
+    );
+    if (!confirmed) return;
+
+    try {
+        const res = await window.LimristemAjax.fetchWithCsrf(
+            "{{ url_for('save_host_config', host_id=0) }}".replace(/\/0$/, '/' + hostId),
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: content })
+            }
+        );
+        const data = await res.json().catch(() => null);
+        if (!data) {
+            window.LimristemAjax.showToast("Unexpected server response (HTTP " + res.status + "). Please refresh.", 'danger');
+            return;
+        }
+        if (data.status === 'saved') {
+            window.LimristemAjax.showToast("Nginx configuration saved and reloaded.", 'success');
+        } else {
+            window.LimristemAjax.showToast("Error: " + (data.error || 'Save failed'), 'danger');
+        }
+    } catch (e) {
+        window.LimristemAjax.showToast("Request failed: " + e, 'danger');
+    }
+}
+
+let pollInterval;
+async function handleSSLSubmit(e, form) {
+    e.preventDefault();
+    const sslType = form.elements['ssl_type'].value;
+    if (sslType === 'letsencrypt' || sslType === 'self') {
+        const modal = new bootstrap.Modal(document.getElementById('consoleModal'));
+        document.getElementById('consoleOutput').textContent = "Starting SSL generation process...\n";
+        document.getElementById('statusText').innerHTML = '<i class="fas fa-spinner fa-spin text-primary"></i> Working...';
+        document.getElementById('closeConsoleBtn').disabled = true;
+        document.getElementById('doneBtn').disabled = true;
+        modal.show();
+        
+        try {
+            const formData = new FormData(form);
+            const res = await window.LimristemAjax.fetchWithCsrf(form.action, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.task_id) {
+                pollLog(data.task_id);
+            } else {
+                document.getElementById('consoleOutput').textContent += `\nError: ${data.error || 'Unknown error'}`;
+                enableClose();
+            }
+        } catch (err) {
+            document.getElementById('consoleOutput').textContent += `\nRequest Failed: ${err}`;
+            enableClose();
+        }
+    } else {
+        await window.LimristemAjax.submitForm(form, e.submitter || null);
+    }
+}
+
+function pollLog(taskId) {
+    pollInterval = setInterval(async () => {
+        try {
+            const url = "{{ url_for('task_log', task_id='TASK_ID_PLACEHOLDER') }}".replace('TASK_ID_PLACEHOLDER', taskId);
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            const pre = document.getElementById('consoleOutput');
+            pre.textContent = data.content;
+            pre.scrollTop = pre.scrollHeight; 
+            
+            if (data.finished) {
+                clearInterval(pollInterval);
+                if (data.exit_code === 0) {
+                    document.getElementById('statusText').innerHTML = '<i class="fas fa-check-circle text-success"></i> Complete. Reloading...';
+                    setTimeout(() => window.location.reload(), 2000);
+                } else {
+                    document.getElementById('statusText').innerHTML = `<i class="fas fa-times-circle text-danger"></i> Failed (Exit: ${data.exit_code})`;
+                    enableClose();
+                }
+            }
+        } catch (e) {
+            console.error("Polling error", e);
+        }
+    }, 1000);
+}
+
+function enableClose() {
+    if(pollInterval) clearInterval(pollInterval);
+    document.getElementById('closeConsoleBtn').disabled = false;
+    document.getElementById('doneBtn').disabled = false;
+}
+</script>
+
+<datalist id="ownedDbSuggestions"></datalist>
+<datalist id="ownedDbUserSuggestions"></datalist>
+
+<!-- Install Software Modal (Existing Hosts) -->
+<div class="modal fade" id="installAppModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-magic text-primary me-2"></i>Install Software on <span id="installAppDomain" class="font-monospace"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="installAppForm" data-custom-ajax="1">
+                <div class="modal-body p-4">
+                    <div id="installAppError" class="alert alert-danger py-2 small d-none"></div>
+                    <input type="hidden" id="installAppHostId">
+                    <input type="hidden" id="installAppOwnerId">
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-3 small">
+                        <span class="badge bg-light text-dark border" id="installAppRuntimeBadge"></span>
+                        <span class="badge bg-light text-dark border" id="installAppMysqlBadge"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Software Platform</label>
+                        <select id="installAppPlatform" class="form-select" required></select>
+                        <div id="installAppPlatformDesc" class="form-text small"></div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Target Subdirectory</label>
+                            <input type="text" id="installAppSubpath" class="form-control font-monospace form-control-sm" value="/" placeholder="/ or /blog">
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="installAppOverwrite">
+                                <label class="form-check-label small text-danger fw-semibold" for="installAppOverwrite">Overwrite existing files in target directory</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="installAppDbSection" class="border rounded bg-light p-3 d-none">
+                        <h6 class="small fw-bold text-uppercase text-muted mb-2"><i class="fas fa-database me-1"></i> MySQL Database Configuration</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Database Source</label>
+                                <select id="installAppDbMode" class="form-select form-select-sm">
+                                    <option value="local_create">Auto-Create Local Database & User</option>
+                                    <option value="local_existing">Use Existing Owned Local Database</option>
+                                    <option value="external">External MySQL Server</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Table Prefix (WordPress)</label>
+                                <input type="text" id="installAppTablePrefix" class="form-control form-control-sm font-monospace" value="wp_" maxlength="20">
+                            </div>
+                        </div>
+
+                        <div id="installAppDbCreds" class="row g-2 mb-2 d-none">
+                            <div class="col-md-8 app-ext-only">
+                                <label class="form-label small mb-1">External MySQL Host</label>
+                                <input type="text" id="installAppDbHost" class="form-control form-control-sm font-monospace" placeholder="db.example.com">
+                            </div>
+                            <div class="col-md-4 app-ext-only">
+                                <label class="form-label small mb-1">Port</label>
+                                <input type="number" id="installAppDbPort" class="form-control form-control-sm" value="3306" min="1" max="65535">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small mb-1">Database Name</label>
+                                <input type="text" id="installAppDbName" class="form-control form-control-sm font-monospace" list="ownedDbSuggestions" placeholder="my_database">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small mb-1">MySQL User</label>
+                                <input type="text" id="installAppDbUser" class="form-control form-control-sm font-monospace" list="ownedDbUserSuggestions" placeholder="my_user">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small mb-1">MySQL Password</label>
+                                <input type="password" id="installAppDbPass" class="form-control form-control-sm" autocomplete="new-password">
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="installAppTestDbBtn">
+                                <i class="fas fa-plug me-1"></i> {{ _('Test MySQL Connection') }}
+                            </button>
+                            <span id="installAppTestDbStatus" class="small text-muted">Verify MySQL connection before installing</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-bold" id="installAppSubmitBtn">
+                        <i class="fas fa-download me-1"></i> {{ _('Install Software') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const APP_API = {
+    compatible: "{{ url_for('api_apps_compatible') }}",
+    testMysql: "{{ url_for('api_apps_test_mysql') }}",
+    installHostBase: "{{ url_for('install_host_app', host_id=0) }}",
+    createHost: "{{ url_for('create_host') }}"
+};
+
+function getPanelCsrf() {
+    return (document.querySelector('meta[name="csrf-token"]') || {}).content || "{{ csrf_token() }}";
+}
+
+function populateDatalist(id, items) {
+    const dl = document.getElementById(id);
+    if (!dl) return;
+    dl.innerHTML = '';
+    (items || []).forEach((val) => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        dl.appendChild(opt);
+    });
+}
+
+function buildPlatformSelect(selectEl, platforms, includeNone) {
+    selectEl.innerHTML = '';
+    if (includeNone) {
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '';
+        noneOpt.textContent = 'None (empty site)';
+        selectEl.appendChild(noneOpt);
+    }
+    (platforms || []).forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.disabled = !p.compatible;
+        opt.dataset.requiresMysql = p.requires_mysql ? '1' : '0';
+        opt.dataset.desc = p.description || '';
+        opt.dataset.mysqlNote = p.mysql_note || '';
+        opt.dataset.modes = JSON.stringify(p.mysql_modes || []);
+        opt.textContent = p.compatible
+            ? `${p.name} (${p.category})${p.requires_mysql ? ' [MySQL]' : ' [No DB]'}`
+            : `${p.name} — Unavailable: ${p.reason}`;
+        selectEl.appendChild(opt);
+    });
+}
+
+function openConsoleAndPoll(taskId, introLine) {
+    const modal = new bootstrap.Modal(document.getElementById('consoleModal'));
+    document.getElementById('consoleOutput').textContent = (introLine || 'Starting task...') + '\n';
+    document.getElementById('statusText').innerHTML = '<i class="fas fa-spinner fa-spin text-primary"></i> Installing...';
+    document.getElementById('closeConsoleBtn').disabled = true;
+    document.getElementById('doneBtn').disabled = true;
+    modal.show();
+    pollLog(taskId);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // --- A. Create Host Modal dynamic platform + MySQL verifier ---
+    const chType = document.getElementById('createHostType');
+    const chPhp = document.getElementById('createHostPhpVersion');
+    const chPlatform = document.getElementById('createHostPlatform');
+    const chNote = document.getElementById('createHostPlatformNote');
+    const chDbSection = document.getElementById('createHostDbSection');
+    const chDbMode = document.getElementById('createHostDbMode');
+    const chDbCreds = document.getElementById('createHostDbCreds');
+    const chTestBtn = document.getElementById('createHostTestDbBtn');
+    const chTestStatus = document.getElementById('createHostTestDbStatus');
+    const chForm = document.getElementById('createHostForm');
+    const chErr = document.getElementById('createHostError');
+    const chSubmitBtn = document.getElementById('createHostSubmitBtn');
+    let chMysqlVerified = false;
+    let chLocalMysqlActive = false;
+
+    function updateChSubmitGate() {
+        if (!chPlatform || !chSubmitBtn) return;
+        const opt = chPlatform.selectedOptions[0];
+        const needsDb = opt && opt.value && opt.dataset.requiresMysql === '1';
+        chSubmitBtn.disabled = Boolean(needsDb && !chMysqlVerified);
+    }
+
+    function updateChDbUi() {
+        if (!chPlatform || !chDbSection) return;
+        const opt = chPlatform.selectedOptions[0];
+        const needsDb = opt && opt.value && opt.dataset.requiresMysql === '1';
+        chNote.textContent = (opt && opt.value) ? `${opt.dataset.desc} ${opt.dataset.mysqlNote}` : '';
+        chDbSection.classList.toggle('d-none', !needsDb);
+        chMysqlVerified = false;
+        if (chTestStatus) {
+            chTestStatus.className = 'small text-muted';
+            chTestStatus.textContent = 'Verify MySQL connection before creating & installing';
+        }
+        if (needsDb && chDbMode) {
+            Array.from(chDbMode.options).forEach((o) => {
+                if (o.value === 'local_create' || o.value === 'local_existing') {
+                    o.disabled = !chLocalMysqlActive;
+                }
+            });
+            if (!chLocalMysqlActive && chDbMode.value !== 'external') {
+                chDbMode.value = 'external';
+            }
+            const m = chDbMode.value;
+            chDbCreds.classList.toggle('d-none', m === 'local_create');
+            document.querySelectorAll('.create-ext-only').forEach((el) => el.classList.toggle('d-none', m !== 'external'));
+        }
+        updateChSubmitGate();
+    }
+
+    async function refreshCreateHostPlatforms() {
+        if (!chPlatform) return;
+        const phpV = chPhp ? chPhp.value : '';
+        const hType = chType ? chType.value : 'php';
+        try {
+            const res = await fetch(`${APP_API.compatible}?php_version=${encodeURIComponent(phpV)}&host_type=${encodeURIComponent(hType)}`);
+            const data = await res.json();
+            if (data.ok) {
+                chLocalMysqlActive = Boolean(data.local_mysql_active);
+                populateDatalist('ownedDbSuggestions', data.owned_databases);
+                populateDatalist('ownedDbUserSuggestions', data.owned_db_users);
+                buildPlatformSelect(chPlatform, data.platforms, true);
+                updateChDbUi();
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    if (chPlatform) {
+        if (chType) chType.addEventListener('change', refreshCreateHostPlatforms);
+        if (chPhp) chPhp.addEventListener('change', refreshCreateHostPlatforms);
+        chPlatform.addEventListener('change', updateChDbUi);
+        if (chDbMode) chDbMode.addEventListener('change', updateChDbUi);
+        ['createHostDbHost', 'createHostDbPort', 'createHostDbName', 'createHostDbUser', 'createHostDbPass'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', () => { chMysqlVerified = false; updateChSubmitGate(); });
+        });
+        const chModal = document.getElementById('createHostModal');
+        if (chModal) chModal.addEventListener('show.bs.modal', refreshCreateHostPlatforms);
+    }
+
+    if (chTestBtn) {
+        chTestBtn.addEventListener('click', async () => {
+            chTestBtn.disabled = true;
+            chTestStatus.className = 'small text-primary';
+            chTestStatus.textContent = 'Testing MySQL connection...';
+            try {
+                const payload = {
+                    db_mode: chDbMode.value,
+                    owner_user_id: (document.getElementById('createHostOwner') || {}).value,
+                    db_host: (document.getElementById('createHostDbHost') || {}).value,
+                    db_port: (document.getElementById('createHostDbPort') || {}).value,
+                    db_name: (document.getElementById('createHostDbName') || {}).value,
+                    db_user: (document.getElementById('createHostDbUser') || {}).value,
+                    db_password: (document.getElementById('createHostDbPass') || {}).value
+                };
+                const res = await window.LimristemAjax.fetchWithCsrf(APP_API.testMysql, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    chMysqlVerified = true;
+                    chTestStatus.className = 'small text-success fw-semibold';
+                    chTestStatus.textContent = data.message;
+                } else {
+                    chMysqlVerified = false;
+                    chTestStatus.className = 'small text-danger fw-semibold';
+                    chTestStatus.textContent = data.error || 'Connection failed';
+                }
+            } catch (e) {
+                chMysqlVerified = false;
+                chTestStatus.className = 'small text-danger';
+                chTestStatus.textContent = 'Request failed: ' + e;
+            } finally {
+                chTestBtn.disabled = false;
+                updateChSubmitGate();
+            }
+        });
+    }
+
+    if (chForm) {
+        chForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            chErr.classList.add('d-none');
+            chSubmitBtn.disabled = true;
+            try {
+                const fd = new FormData(chForm);
+                const res = await window.LimristemAjax.fetchWithCsrf(APP_API.createHost, {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await res.json().catch(() => ({}));
+                if (data && data.import_required) {
+                    chSubmitBtn.disabled = false;
+                    const wantImport = await window.LimristemAjax.confirm(
+                        `Host '${data.domain}' already exists in Nginx (user: ${data.detected_user || 'unknown'}, PHP: ${data.php_version}). Import it into Limristem Web?`,
+                        { title: 'Import Existing Nginx Host', confirmText: 'Import Host', confirmClass: 'btn-primary' }
+                    );
+                    if (wantImport) {
+                        const impFd = new FormData();
+                        impFd.set('domain', data.domain);
+                        impFd.set('detected_user', data.detected_user || '');
+                        impFd.set('php_version', data.php_version || '8.2');
+                        const impRes = await window.LimristemAjax.fetchWithCsrf("{{ url_for('import_host_confirm') }}", {
+                            method: 'POST',
+                            body: impFd
+                        });
+                        const impData = await impRes.json().catch(() => ({}));
+                        if (impRes.ok && impData.ok !== false) {
+                            window.LimristemAjax.queueToasts([{ category: 'success', text: impData.message || 'Host imported.' }]);
+                            window.location.reload();
+                        } else {
+                            chErr.textContent = impData.error || 'Import failed.';
+                            chErr.classList.remove('d-none');
+                        }
+                    }
+                    return;
+                }
+                if (!res.ok || !data.ok) {
+                    chErr.textContent = data.error || 'Failed to create host.';
+                    chErr.classList.remove('d-none');
+                    chSubmitBtn.disabled = false;
+                    return;
+                }
+                const inst = bootstrap.Modal.getInstance(document.getElementById('createHostModal'));
+                if (inst) inst.hide();
+                if (data.task_id) {
+                    openConsoleAndPoll(data.task_id, data.message);
+                } else {
+                    window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Host created successfully.' }]);
+                    window.location.reload();
+                }
+            } catch (err) {
+                chErr.textContent = 'Request failed: ' + err;
+                chErr.classList.remove('d-none');
+                chSubmitBtn.disabled = false;
+            }
+        });
+    }
+
+    // --- B. Install App Modal (Existing Hosts) ---
+    const iaModalEl = document.getElementById('installAppModal');
+    const iaForm = document.getElementById('installAppForm');
+    const iaPlatform = document.getElementById('installAppPlatform');
+    const iaDesc = document.getElementById('installAppPlatformDesc');
+    const iaDbSection = document.getElementById('installAppDbSection');
+    const iaDbMode = document.getElementById('installAppDbMode');
+    const iaDbCreds = document.getElementById('installAppDbCreds');
+    const iaTestBtn = document.getElementById('installAppTestDbBtn');
+    const iaTestStatus = document.getElementById('installAppTestDbStatus');
+    const iaSubmitBtn = document.getElementById('installAppSubmitBtn');
+    const iaErr = document.getElementById('installAppError');
+    let iaModal = null;
+    let iaMysqlVerified = false;
+    let iaLocalMysqlActive = false;
+
+    function updateIaSubmitGate() {
+        const opt = iaPlatform && iaPlatform.selectedOptions[0];
+        const needsDb = opt && opt.dataset.requiresMysql === '1';
+        iaSubmitBtn.disabled = Boolean(!opt || opt.disabled || (needsDb && !iaMysqlVerified));
+    }
+
+    function updateIaDbUi() {
+        const opt = iaPlatform && iaPlatform.selectedOptions[0];
+        const needsDb = opt && opt.dataset.requiresMysql === '1';
+        iaDesc.textContent = opt ? `${opt.dataset.desc} ${opt.dataset.mysqlNote}` : '';
+        iaDbSection.classList.toggle('d-none', !needsDb);
+        iaMysqlVerified = false;
+        iaTestStatus.className = 'small text-muted';
+        iaTestStatus.textContent = 'Verify MySQL connection before installing';
+        if (needsDb) {
+            Array.from(iaDbMode.options).forEach((o) => {
+                if (o.value === 'local_create' || o.value === 'local_existing') {
+                    o.disabled = !iaLocalMysqlActive;
+                }
+            });
+            if (!iaLocalMysqlActive && iaDbMode.value !== 'external') {
+                iaDbMode.value = 'external';
+            }
+            const m = iaDbMode.value;
+            iaDbCreds.classList.toggle('d-none', m === 'local_create');
+            document.querySelectorAll('.app-ext-only').forEach((el) => el.classList.toggle('d-none', m !== 'external'));
+        }
+        updateIaSubmitGate();
+    }
+
+    document.querySelectorAll('.js-open-install-app').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const hostId = btn.dataset.hostId;
+            const domain = btn.dataset.domain;
+            const phpV = btn.dataset.php || '';
+            const hType = btn.dataset.hostType || 'php';
+            document.getElementById('installAppHostId').value = hostId;
+            document.getElementById('installAppOwnerId').value = btn.dataset.ownerId || '';
+            document.getElementById('installAppDomain').textContent = domain;
+            document.getElementById('installAppRuntimeBadge').textContent = hType === 'html' ? 'Static HTML' : `PHP ${phpV}`;
+            iaErr.classList.add('d-none');
+
+            try {
+                const res = await fetch(`${APP_API.compatible}?php_version=${encodeURIComponent(phpV)}&host_type=${encodeURIComponent(hType)}`);
+                const data = await res.json();
+                if (data.ok) {
+                    iaLocalMysqlActive = Boolean(data.local_mysql_active);
+                    document.getElementById('installAppMysqlBadge').textContent = iaLocalMysqlActive ? 'Local MySQL Active' : 'Local MySQL Inactive (External OK)';
+                    populateDatalist('ownedDbSuggestions', data.owned_databases);
+                    populateDatalist('ownedDbUserSuggestions', data.owned_db_users);
+                    buildPlatformSelect(iaPlatform, data.platforms, false);
+                    // Auto-select first compatible platform
+                    const firstOk = Array.from(iaPlatform.options).find((o) => !o.disabled);
+                    if (firstOk) iaPlatform.value = firstOk.value;
+                    updateIaDbUi();
+                }
+            } catch (e) { console.error(e); }
+
+            if (!iaModal) iaModal = new bootstrap.Modal(iaModalEl);
+            iaModal.show();
+        });
+    });
+
+    if (iaPlatform) iaPlatform.addEventListener('change', updateIaDbUi);
+    if (iaDbMode) iaDbMode.addEventListener('change', updateIaDbUi);
+    ['installAppDbHost', 'installAppDbPort', 'installAppDbName', 'installAppDbUser', 'installAppDbPass'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { iaMysqlVerified = false; updateIaSubmitGate(); });
+    });
+
+    if (iaTestBtn) {
+        iaTestBtn.addEventListener('click', async () => {
+            iaTestBtn.disabled = true;
+            iaTestStatus.className = 'small text-primary';
+            iaTestStatus.textContent = 'Testing MySQL connection...';
+            try {
+                const payload = {
+                    db_mode: iaDbMode.value,
+                    owner_user_id: document.getElementById('installAppOwnerId').value,
+                    db_host: document.getElementById('installAppDbHost').value,
+                    db_port: document.getElementById('installAppDbPort').value,
+                    db_name: document.getElementById('installAppDbName').value,
+                    db_user: document.getElementById('installAppDbUser').value,
+                    db_password: document.getElementById('installAppDbPass').value
+                };
+                const res = await window.LimristemAjax.fetchWithCsrf(APP_API.testMysql, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    iaMysqlVerified = true;
+                    iaTestStatus.className = 'small text-success fw-semibold';
+                    iaTestStatus.textContent = data.message;
+                } else {
+                    iaMysqlVerified = false;
+                    iaTestStatus.className = 'small text-danger fw-semibold';
+                    iaTestStatus.textContent = data.error || 'Connection failed';
+                }
+            } catch (e) {
+                iaMysqlVerified = false;
+                iaTestStatus.className = 'small text-danger';
+                iaTestStatus.textContent = 'Request failed: ' + e;
+            } finally {
+                iaTestBtn.disabled = false;
+                updateIaSubmitGate();
+            }
+        });
+    }
+
+    if (iaForm) {
+        iaForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            iaErr.classList.add('d-none');
+            iaSubmitBtn.disabled = true;
+            const hostId = document.getElementById('installAppHostId').value;
+            const url = APP_API.installHostBase.replace(/\/0\/install_app$/, `/${hostId}/install_app`);
+            const payload = {
+                platform_id: iaPlatform.value,
+                subpath: document.getElementById('installAppSubpath').value || '/',
+                overwrite: document.getElementById('installAppOverwrite').checked,
+                db_mode: iaDbMode.value,
+                table_prefix: document.getElementById('installAppTablePrefix').value || 'wp_',
+                db_host: document.getElementById('installAppDbHost').value,
+                db_port: document.getElementById('installAppDbPort').value,
+                db_name: document.getElementById('installAppDbName').value,
+                db_user: document.getElementById('installAppDbUser').value,
+                db_password: document.getElementById('installAppDbPass').value
+            };
+            try {
+                const res = await window.LimristemAjax.fetchWithCsrf(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    iaErr.textContent = data.error || 'Installation failed to start.';
+                    iaErr.classList.remove('d-none');
+                    iaSubmitBtn.disabled = false;
+                    return;
+                }
+                if (iaModal) iaModal.hide();
+                openConsoleAndPoll(data.task_id, data.message);
+            } catch (err) {
+                iaErr.textContent = 'Request failed: ' + err;
+                iaErr.classList.remove('d-none');
+                iaSubmitBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+
+<div class="modal fade" id="consoleModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-monospace"><i class="fas fa-terminal"></i> Task Console</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" disabled id="closeConsoleBtn"></button>
+            </div>
+            <div class="modal-body p-0">
+                <pre id="consoleOutput" class="p-3 m-0 bg-dark text-light" style="height: 350px; overflow-y: auto; font-size: 0.85rem; border-radius: 0;"></pre>
+            </div>
+            <div class="modal-footer border-secondary">
+                <span id="statusText" class="me-auto font-monospace small"></span>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" disabled id="doneBtn">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

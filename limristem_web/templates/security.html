@@ -1,0 +1,1085 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Security') }}{% endblock %}
+{% block content %}
+
+{% set total_banned_all = f2b.total_banned + (panel_bans|length) %}
+{% set can_write = g.can('security.write') %}
+
+<style>
+    .sec-kpi-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #fff;
+        transition: box-shadow 0.15s ease;
+    }
+    .sec-kpi-card:hover {
+        box-shadow: 0 4px 12px rgba(17, 24, 39, 0.06);
+    }
+    .sec-kpi-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+    .sec-jail-switch {
+        width: 2.65rem !important;
+        height: 1.35rem !important;
+        cursor: pointer;
+    }
+    .sec-jail-switch:disabled {
+        cursor: not-allowed;
+    }
+    .sec-policy-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background-color: #f9fafb;
+        border: 1px solid #e5e7eb;
+        font-size: 0.8rem;
+        color: #374151;
+    }
+    .sec-whitelist-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 9999px;
+        background-color: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    .sec-whitelist-pill.is-protected {
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border-color: #d1d5db;
+    }
+    .sec-counter-link {
+        transition: transform 0.1s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+        cursor: pointer;
+    }
+    .sec-counter-link:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(17, 24, 39, 0.10);
+        border-color: #9ca3af !important;
+    }
+</style>
+
+<div id="secAjaxAlertContainer"></div>
+
+<!-- Top Action Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <div class="text-muted small">
+            {{ _('Intrusion prevention rules (Fail2Ban), active IP bans, trusted whitelist, and rate limiting.') }}
+        </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if can_write %}
+        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#banIpModal">
+            <i class="fas fa-ban me-1"></i> {{ _('Ban IP') }}
+        </button>
+        <form method="post" action="{{ url_for('security_page') }}" class="d-inline m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="install_fail2ban">
+            <button type="submit" class="btn btn-primary btn-sm" {% if not f2b.fail2ban_installed %}disabled title="Install fail2ban package first"{% endif %}>
+                <i class="fas fa-sync-alt me-1"></i> {{ _('Sync Base Rules') }}
+            </button>
+        </form>
+        {% endif %}
+        {% if g.can('firewall.read') %}
+        <a href="{{ url_for('firewall_page') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-fire-alt me-1"></i> {{ _('Firewall') }}
+        </a>
+        {% endif %}
+        {% if g.can('admins.read') %}
+        <a href="{{ url_for('admins_page') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-users-cog me-1"></i> {{ _('Administrators') }}
+        </a>
+        {% endif %}
+        {% if g.can('audit.read') %}
+        <a href="{{ url_for('audit_page') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-clipboard-list me-1"></i> {{ _('Audit Log') }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not f2b.fail2ban_installed %}
+<div class="alert alert-warning border-warning-subtle d-flex align-items-start gap-3 mb-4" role="alert">
+    <i class="fas fa-exclamation-triangle mt-1 text-warning"></i>
+    <div class="small">
+        <div class="fw-bold mb-1">{{ _('Fail2Ban is not installed on this server') }}</div>
+        <div>
+            {{ _('Install it with') }} <code>apt-get install -y fail2ban</code>
+            {{ _('and click') }} <strong>{{ _('Sync Base Rules') }}</strong>
+            {{ _('to activate SSH, Panel, REST API, and Nginx Scanner jails. Panel-level IP bans below remain available immediately.') }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- KPI Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card sec-kpi-card h-100 mb-0">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                {% if f2b.service_active %}
+                <div class="sec-kpi-icon bg-success bg-opacity-10 text-success"><i class="fas fa-shield-alt"></i></div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">Fail2Ban Engine</div>
+                    <div class="fs-5 fw-bold text-success">{{ _('Active') }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ _('Service running') }}</div>
+                </div>
+                {% elif f2b.fail2ban_installed %}
+                <div class="sec-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="fas fa-shield-alt"></i></div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">Fail2Ban Engine</div>
+                    <div class="fs-5 fw-bold text-warning">{{ _('Stopped') }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ _('Click Sync Base Rules') }}</div>
+                </div>
+                {% else %}
+                <div class="sec-kpi-icon bg-danger bg-opacity-10 text-danger"><i class="fas fa-shield-alt"></i></div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">Fail2Ban Engine</div>
+                    <div class="fs-5 fw-bold text-danger">{{ _('Not Installed') }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;"><code>apt install fail2ban</code></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card sec-kpi-card h-100 mb-0">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="sec-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="fas fa-sliders-h"></i></div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Protection Rules') }}</div>
+                    <div class="fs-5 fw-bold text-dark">
+                        {{ f2b.active_jails_count }} <span class="text-muted fw-normal fs-6">/ {{ f2b.total_jails_count }}</span>
+                    </div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ _('Active Fail2Ban jails') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card sec-kpi-card h-100 mb-0">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="sec-kpi-icon {% if total_banned_all > 0 %}bg-danger bg-opacity-10 text-danger{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %}">
+                    <i class="fas fa-user-slash"></i>
+                </div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Banned IPs') }}</div>
+                    <div class="fs-5 fw-bold {% if total_banned_all > 0 %}text-danger{% else %}text-dark{% endif %}">{{ total_banned_all }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ f2b.total_banned }} Fail2Ban · {{ panel_bans|length }} Panel</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card sec-kpi-card h-100 mb-0">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="sec-kpi-icon bg-info bg-opacity-10 text-info"><i class="fas fa-tachometer-alt"></i></div>
+                <div>
+                    <div class="text-muted small text-uppercase fw-semibold" style="font-size:0.7rem;">{{ _('Rate Limiter') }}</div>
+                    <div class="fs-5 fw-bold text-dark">
+                        {% if redis_configured %}Redis{% else %}{{ _('In-Memory') }}{% endif %}
+                    </div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ _('Sliding window active') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Protection Rules / Jails Table -->
+<div class="card border mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-lock text-primary"></i>
+            <span>{{ _('Protection Rules (Fail2Ban Jails)') }}</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary">{{ f2b.active_jails_count }}/{{ f2b.total_jails_count }} {{ _('active') }}</span>
+        </div>
+        <span class="small text-muted">{{ _('Base rules installed automatically on every Limristem Web instance') }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('Rule') }}</th>
+                    <th>{{ _('Ports') }}</th>
+                    <th>{{ _('Policy') }}</th>
+                    <th>{{ _('Activity') }}</th>
+                    <th>{{ _('Status') }}</th>
+                    <th class="text-end pe-4">{{ _('Enabled') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for jail in f2b.jails %}
+                <tr data-jail-row="{{ jail.id }}">
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-semibold text-dark">{{ jail.label }}</span>
+                            <code class="small px-2 py-0 bg-light border rounded text-secondary">{{ jail.id }}</code>
+                            {% if not jail.managed %}
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary">custom</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted mt-1">{{ jail.description }}</div>
+                    </td>
+                    <td>
+                        <code class="small text-dark">{{ jail.ports }}</code>
+                    </td>
+                    <td>
+                        {% if jail.managed %}
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sec-policy-chip">
+                                <span><strong>{{ jail.maxretry }}</strong> tries</span>
+                                <span class="text-muted">·</span>
+                                <span>{{ (jail.findtime // 60) if jail.findtime >= 60 else jail.findtime }}{{ 'm' if jail.findtime >= 60 else 's' }} window</span>
+                                <span class="text-muted">·</span>
+                                <span>ban {% if jail.bantime >= 3600 %}{{ (jail.bantime / 3600)|round(1) if (jail.bantime % 3600) else (jail.bantime // 3600) }}h{% else %}{{ jail.bantime // 60 }}m{% endif %}</span>
+                            </span>
+                            {% if can_write and f2b.fail2ban_installed %}
+                            <button type="button"
+                                class="btn btn-sm btn-light border js-edit-jail-btn"
+                                data-jail="{{ jail.id }}"
+                                data-label="{{ jail.label }}"
+                                data-maxretry="{{ jail.maxretry }}"
+                                data-findtime="{{ jail.findtime }}"
+                                data-bantime="{{ jail.bantime }}"
+                                title="{{ _('Edit thresholds') }}">
+                                <i class="fas fa-sliders-h text-secondary"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="small text-muted">{{ _('Host-defined') }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a href="{{ url_for('security_jail_events', jail_id=jail.id, type='failed') }}"
+                               class="badge bg-warning bg-opacity-10 text-dark border border-warning-subtle fw-normal text-decoration-none sec-counter-link"
+                               title="{{ _('View reports (including IPs later banned)') }}">
+                                <i class="fas fa-exclamation-circle text-warning me-1"></i>{{ jail.currently_failed }} / {{ jail.total_failed }}
+                            </a>
+                            <a href="{{ url_for('security_jail_events', jail_id=jail.id, type='banned') }}"
+                               class="badge {% if jail.currently_banned > 0 %}bg-danger bg-opacity-10 text-danger border border-danger-subtle{% else %}bg-light text-secondary border{% endif %} fw-normal text-decoration-none sec-counter-link"
+                               title="{{ _('View bans only') }}">
+                                <i class="fas fa-ban me-1"></i>{{ jail.currently_banned }} / {{ jail.total_banned }}
+                            </a>
+                        </div>
+                    </td>
+                    <td>
+                        {% if not f2b.fail2ban_installed %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary border">{{ _('Unavailable') }}</span>
+                        {% elif jail.active %}
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">
+                            <i class="fas fa-circle me-1" style="font-size:0.55rem; vertical-align:middle;"></i>{{ _('Active') }}
+                        </span>
+                        {% elif jail.enabled %}
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle">{{ _('Pending Sync') }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary border">{{ _('Disabled') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        {% if jail.managed %}
+                        <div class="d-inline-flex align-items-center gap-2">
+                            <span class="spinner-border spinner-border-sm text-primary d-none js-jail-spinner" role="status"></span>
+                            <div class="form-check form-switch m-0 d-inline-block">
+                                <input class="form-check-input sec-jail-switch js-jail-toggle"
+                                    type="checkbox"
+                                    role="switch"
+                                    data-jail="{{ jail.id }}"
+                                    data-label="{{ jail.label }}"
+                                    {% if jail.active or (jail.enabled and f2b.fail2ban_installed) %}checked{% endif %}
+                                    {% if not (can_write and f2b.fail2ban_installed) %}disabled{% endif %}
+                                    aria-label="Toggle {{ jail.label }}">
+                            </div>
+                        </div>
+                        {% else %}
+                        <span class="small text-muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Active Banned IPs Table (first 6 preview) -->
+<div class="card border mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-ban text-danger"></i>
+            <span>{{ _('Banned IP Addresses') }}</span>
+            <span class="badge {% if banned_total > 0 %}bg-danger{% else %}bg-secondary{% endif %}">{{ banned_total }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('security_bans_page') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-list me-1"></i>{{ _('Manage All Bans') }}
+            </a>
+            {% if can_write %}
+            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#banIpModal">
+                <i class="fas fa-plus me-1"></i> {{ _('Ban IP') }}
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="bannedIpsTable">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('IP Address') }}</th>
+                    <th>{{ _('Source / Jail') }}</th>
+                    <th>{{ _('Reason') }}</th>
+                    <th>{{ _('Duration') }}</th>
+                    <th>{{ _('Expires / Expired') }}</th>
+                    <th class="text-end pe-4">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in banned_preview %}
+                <tr class="js-banned-row">
+                    <td class="ps-4 font-monospace fw-semibold text-dark">{{ entry.ip }}</td>
+                    <td>
+                        {% if entry.source == 'fail2ban' %}
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle">
+                            <i class="fas fa-shield-alt me-1"></i>Fail2Ban · {{ entry.jail }}
+                        </span>
+                        {% else %}
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle">
+                            <i class="fas fa-database me-1"></i>Panel DB
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ entry.reason }}</td>
+                    <td class="small">
+                        {% if entry.ban_permanent %}
+                        <span class="badge bg-dark">{{ _('Permanent') }}</span>
+                        {% else %}
+                        <span class="font-monospace fw-semibold">{{ entry.ban_duration_label }}</span>
+                        {% if entry.source == 'panel' %}<span class="text-muted ms-1">{{ _('left') }}</span>{% endif %}
+                        {% endif %}
+                        {% if entry.is_custom_expiry %}
+                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle ms-1">{{ _('Custom') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if entry.ban_permanent %}
+                        <span class="text-danger fw-semibold">{{ _('Never') }}</span>
+                        {% elif entry.ban_expires and entry.ban_expires != '—' %}
+                        <code class="text-dark">{{ entry.ban_expires }}</code>
+                        <span class="badge {% if entry.ban_expired %}bg-secondary bg-opacity-10 text-secondary border{% else %}bg-danger bg-opacity-10 text-danger border border-danger-subtle{% endif %} ms-1">
+                            {{ _('Expired') if entry.ban_expired else _('Active') }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4 text-nowrap">
+                        {% if can_write %}
+                        <button type="button"
+                            class="btn btn-outline-success btn-sm js-unban-ip-btn"
+                            data-ip="{{ entry.ip }}"
+                            data-source="{{ entry.source }}"
+                            data-jail="{{ entry.jail }}"
+                            data-label="{{ entry.jail_label }}">
+                            <i class="fas fa-unlock me-1"></i> {{ _('Unban') }}
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="fas fa-check-circle text-success me-1"></i>
+                        {{ _('No IP addresses are currently banned.') }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <span class="small text-muted">
+            {{ _('Showing') }} <strong>{{ banned_preview|length }}</strong> {{ _('of') }} <strong>{{ banned_total }}</strong>
+            {% if banned_total > 6 %} — {{ _('preview limited to first 6 bans.') }}{% endif %}
+        </span>
+        <a href="{{ url_for('security_bans_page') }}" class="btn btn-sm {% if banned_total > 6 %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="fas fa-external-link-alt me-1"></i>{{ _('Open Full Bans List & Edit Durations') }} ({{ banned_total }})
+        </a>
+    </div>
+</div>
+
+<!-- Bottom Two-Column Row: Whitelist + Rate Limiting -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border h-100 mb-0">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-check-double text-primary me-2"></i>{{ _('Trusted Whitelist (ignoreip)') }}</span>
+                <span class="badge bg-light text-dark border">{{ f2b.ignoreips|length }}</span>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <p class="small text-muted mb-3">
+                    {{ _('Whitelisted IPs and CIDRs are never banned by Fail2Ban. Loopback addresses are always protected.') }}
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mb-3" id="whitelistPills">
+                    {% for entry in f2b.ignoreips %}
+                    {% set is_default = entry in ('127.0.0.1/8', '::1') %}
+                    <span class="sec-whitelist-pill {% if is_default %}is-protected{% endif %}">
+                        <i class="fas {% if is_default %}fa-lock{% else %}fa-shield-alt{% endif %}" style="font-size:0.7rem;"></i>
+                        {{ entry }}
+                    </span>
+                    {% endfor %}
+                </div>
+
+                <form id="ignoreIpForm" class="mt-auto">
+                    <label for="ignoreIpInput" class="form-label small fw-semibold">{{ _('IPs / CIDRs (space or comma separated)') }}</label>
+                    <div class="input-group mb-2">
+                        <input type="text"
+                            id="ignoreIpInput"
+                            name="ignoreips"
+                            class="form-control font-monospace small"
+                            value="{{ f2b.ignoreips|join(' ') }}"
+                            placeholder="127.0.0.1/8 ::1 203.0.113.10"
+                            {% if not (can_write and f2b.fail2ban_installed) %}disabled{% endif %}>
+                        <button type="submit" class="btn btn-primary btn-sm px-3" id="saveIgnoreIpBtn"
+                            {% if not (can_write and f2b.fail2ban_installed) %}disabled{% endif %}>
+                            <i class="fas fa-save me-1"></i> {{ _('Save') }}
+                        </button>
+                    </div>
+                    {% if current_ip %}
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span class="small text-muted">
+                            {{ _('Your current IP:') }} <code class="text-dark">{{ current_ip }}</code>
+                        </span>
+                        {% if can_write and f2b.fail2ban_installed and current_ip not in f2b.ignoreips %}
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="addMyIpBtn" data-ip="{{ current_ip }}">
+                            <i class="fas fa-plus-circle me-1"></i>{{ _('Add my IP') }}
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border h-100 mb-0">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-tachometer-alt text-primary me-2"></i>{{ _('Rate Limiting & Auth Log') }}</span>
+                {% if redis_configured %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle">Redis</span>
+                {% else %}
+                <span class="badge bg-light text-secondary border">{{ _('In-Memory') }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body small">
+                <p class="text-muted mb-3">
+                    {{ _('Built-in sliding-window rate limits protect panel login, REST API, and state-changing endpoints.') }}
+                </p>
+                <div class="list-group list-group-flush border rounded mb-3">
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-medium">{{ _('Panel Login') }}</span>
+                        <span class="text-muted font-monospace">20 / min IP · 10 / 5m user</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-medium">{{ _('Authenticated POST / API') }}</span>
+                        <span class="text-muted font-monospace">120 / min per IP</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-medium">{{ _('Sensitive Operations') }}</span>
+                        <span class="text-muted font-monospace">10 / min per IP</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-medium">{{ _('Auth & API Event Log') }}</span>
+                        <code class="text-truncate ms-2" style="max-width: 240px;" title="{{ f2b.auth_log }}">{{ f2b.auth_log }}</code>
+                    </div>
+                </div>
+                <div class="text-muted mb-0">
+                    {% if redis_configured %}
+                    <i class="fas fa-check-circle text-success me-1"></i>
+                    {{ _('Using Redis backend via LIMRISTEM_REDIS_URL / REDIS_URL.') }}
+                    {% else %}
+                    <i class="fas fa-info-circle text-primary me-1"></i>
+                    {{ _('Optional multi-worker backend:') }} <code>LIMRISTEM_REDIS_URL=redis://127.0.0.1:6379/0</code>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Ban IP -->
+<div class="modal fade" id="banIpModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-danger">
+                    <i class="fas fa-ban me-2"></i>{{ _('Ban IP Address') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="banIpForm">
+                <div class="modal-body">
+                    <div id="banIpModalError" class="alert alert-danger py-2 small d-none"></div>
+
+                    <div class="mb-3">
+                        <label for="banIpInput" class="form-label fw-semibold">{{ _('IP Address (IPv4 or IPv6)') }}</label>
+                        <input type="text" class="form-control font-monospace" id="banIpInput" name="ip" required
+                            placeholder="203.0.113.10 or 2001:db8::1" autocomplete="off">
+                        {% if current_ip %}
+                        <div class="form-text">
+                            <i class="fas fa-shield-alt text-success me-1"></i>
+                            {{ _('Your current IP') }} (<code>{{ current_ip }}</code>) {{ _('cannot be banned to prevent lockout.') }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="banTargetSelect" class="form-label fw-semibold">{{ _('Ban Scope') }}</label>
+                        <select class="form-select" id="banTargetSelect" name="target">
+                            {% if f2b.active_jails_count > 0 %}
+                            <option value="all_and_panel" selected>{{ _('All Active Fail2Ban Jails + Panel DB') }}</option>
+                            <option value="all">{{ _('All Active Fail2Ban Jails Only') }}</option>
+                            {% for jail in f2b.jails %}
+                                {% if jail.active %}
+                                <option value="{{ jail.id }}">Fail2Ban: {{ jail.label }} ({{ jail.id }})</option>
+                                {% endif %}
+                            {% endfor %}
+                            <option value="panel">{{ _('Panel DB Only (Web Login/UI)') }}</option>
+                            {% else %}
+                            <option value="panel" selected>{{ _('Panel DB Only (Web Login/UI)') }}</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="mb-0" id="banDurationGroup">
+                        <label for="banDurationInput" class="form-label fw-semibold">{{ _('Panel DB Ban Duration (minutes)') }}</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="banDurationInput" name="duration_minutes"
+                                value="60" min="1" max="525600">
+                            <span class="input-group-text">min</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ban-preset" data-min="15">15m</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ban-preset" data-min="60">1h</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ban-preset" data-min="1440">24h</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ban-preset" data-min="10080">7d</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-ban-preset" data-min="43200">30d</button>
+                        </div>
+                    </div>
+                    <div class="mt-3 mb-0">
+                        <label for="banReasonInput" class="form-label fw-semibold">{{ _('Reason') }}</label>
+                        <input type="text" class="form-control" id="banReasonInput" name="reason" maxlength="255" placeholder="{{ _('optional') }}">
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal" id="banIpCancelBtn">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger" id="banIpSubmitBtn">
+                        <i class="fas fa-ban me-1"></i> {{ _('Confirm Ban') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Unban IP -->
+<div class="modal fade" id="unbanIpModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-success">
+                    <i class="fas fa-unlock me-2"></i>{{ _('Unban IP Address') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="unbanIpModalError" class="alert alert-danger py-2 small d-none"></div>
+                <p class="mb-3" id="unbanIpModalMessage"></p>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="unbanEverywhereCheck" checked>
+                    <label class="form-check-label small text-muted" for="unbanEverywhereCheck">
+                        {{ _('Also clear this IP from all other Fail2Ban jails and Panel DB bans') }}
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal" id="unbanIpCancelBtn">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-success" id="unbanIpConfirmBtn">
+                    <i class="fas fa-unlock me-1"></i> {{ _('Unban IP') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Jail Policy -->
+<div class="modal fade" id="editJailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-sliders-h text-primary me-2"></i>{{ _('Edit Rule Policy') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editJailForm">
+                <div class="modal-body">
+                    <div id="editJailModalError" class="alert alert-danger py-2 small d-none"></div>
+                    <div class="mb-3">
+                        <span class="small text-muted">{{ _('Rule:') }}</span>
+                        <strong id="editJailLabel" class="ms-1"></strong>
+                        <code id="editJailCode" class="ms-1 small"></code>
+                        <input type="hidden" id="editJailId" name="jail">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="editJailMaxretry" class="form-label small fw-semibold">{{ _('Max Retries') }}</label>
+                            <input type="number" class="form-control" id="editJailMaxretry" name="maxretry" min="1" max="100" required>
+                            <div class="form-text">1 – 100</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editJailFindtime" class="form-label small fw-semibold">{{ _('Find Time (s)') }}</label>
+                            <input type="number" class="form-control" id="editJailFindtime" name="findtime" min="60" max="86400" required>
+                            <div class="form-text">600 = 10m</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editJailBantime" class="form-label small fw-semibold">{{ _('Ban Time (s)') }}</label>
+                            <input type="number" class="form-control" id="editJailBantime" name="bantime" min="60" max="2592000" required>
+                            <div class="form-text">3600 = 1h</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal" id="editJailCancelBtn">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary" id="editJailSubmitBtn">
+                        <i class="fas fa-save me-1"></i> {{ _('Save Policy') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const SEC_ENDPOINTS = {
+    toggleJail: "{{ url_for('security_toggle_jail') }}",
+    updateJail: "{{ url_for('security_update_jail') }}",
+    banIp: "{{ url_for('security_ban_ip') }}",
+    unbanIp: "{{ url_for('security_unban_ip') }}",
+    ignoreIp: "{{ url_for('security_update_ignoreip') }}",
+    csrfRefresh: "{{ url_for('get_csrf_token') }}",
+    login: "{{ url_for('login') }}"
+};
+
+let secCsrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+function secGetCsrf() {
+    return secCsrfToken || (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+}
+
+function secSetCsrf(token) {
+    if (!token) return;
+    secCsrfToken = token;
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta) meta.setAttribute('content', token);
+    document.querySelectorAll('input[name="csrf_token"]').forEach((el) => {
+        el.value = token;
+    });
+}
+
+async function secRefreshCsrf() {
+    try {
+        const res = await fetch(SEC_ENDPOINTS.csrfRefresh, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (res.status === 401) return { ok: false, unauthorized: true };
+        if (!res.ok) return { ok: false };
+        const data = await res.json();
+        if (data && data.csrf_token) {
+            secSetCsrf(data.csrf_token);
+            return { ok: true };
+        }
+    } catch (e) {
+        console.error('CSRF refresh failed', e);
+    }
+    return { ok: false };
+}
+
+async function secPostJson(url, payload, retryOnCsrf = true) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': secGetCsrf()
+        },
+        body: JSON.stringify(payload)
+    });
+    let data = {};
+    try {
+        data = await res.json();
+    } catch (e) {
+        data = { ok: false, error: `Unexpected server response (HTTP ${res.status})` };
+    }
+    if (res.status === 400 && data && data.csrf_error && retryOnCsrf) {
+        const refreshed = await secRefreshCsrf();
+        if (refreshed.ok) {
+            return secPostJson(url, payload, false);
+        }
+        if (refreshed.unauthorized) {
+            return { status: 401, ok: false, data: { error: 'Session expired. Please sign in again.' } };
+        }
+    }
+    return { status: res.status, ok: res.ok && data.ok !== false, data };
+}
+
+function showSecAlert(message, type = 'success') {
+    const container = document.getElementById('secAjaxAlertContainer');
+    if (!container) return;
+    const div = document.createElement('div');
+    div.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
+    div.setAttribute('role', 'alert');
+    div.textContent = message;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-close';
+    btn.setAttribute('data-bs-dismiss', 'alert');
+    div.appendChild(btn);
+    container.innerHTML = '';
+    container.appendChild(div);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Live filter for banned IPs
+    const searchInput = document.getElementById('bannedIpSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            document.querySelectorAll('.js-banned-row').forEach((row) => {
+                const haystack = row.dataset.search || '';
+                row.classList.toggle('d-none', q !== '' && !haystack.includes(q));
+            });
+        });
+    }
+
+    // 2. Toggle Fail2Ban jails via AJAX
+    document.querySelectorAll('.js-jail-toggle').forEach((toggle) => {
+        toggle.addEventListener('change', async () => {
+            const jail = toggle.dataset.jail;
+            const enabled = toggle.checked;
+            const row = toggle.closest('tr');
+            const spinner = row ? row.querySelector('.js-jail-spinner') : null;
+
+            toggle.disabled = true;
+            if (spinner) spinner.classList.remove('d-none');
+
+            try {
+                const res = await secPostJson(SEC_ENDPOINTS.toggleJail, { jail, enabled });
+                if (res.status === 401) {
+                    window.location.href = SEC_ENDPOINTS.login;
+                    return;
+                }
+                if (!res.ok) {
+                    toggle.checked = !enabled;
+                    showSecAlert((res.data && res.data.error) || 'Failed to toggle rule.', 'danger');
+                    toggle.disabled = false;
+                    if (spinner) spinner.classList.add('d-none');
+                    return;
+                }
+                showSecAlert((res.data && res.data.message) || 'Rule updated.', 'success');
+                setTimeout(() => window.location.reload(), 450);
+            } catch (err) {
+                toggle.checked = !enabled;
+                showSecAlert(`Request failed: ${err}`, 'danger');
+                toggle.disabled = false;
+                if (spinner) spinner.classList.add('d-none');
+            }
+        });
+    });
+
+    // 3. Edit Jail Policy modal
+    const editModalEl = document.getElementById('editJailModal');
+    const editForm = document.getElementById('editJailForm');
+    const editErr = document.getElementById('editJailModalError');
+    let editModalInstance = null;
+
+    document.querySelectorAll('.js-edit-jail-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('editJailId').value = btn.dataset.jail || '';
+            document.getElementById('editJailLabel').textContent = btn.dataset.label || '';
+            document.getElementById('editJailCode').textContent = btn.dataset.jail || '';
+            document.getElementById('editJailMaxretry').value = btn.dataset.maxretry || 5;
+            document.getElementById('editJailFindtime').value = btn.dataset.findtime || 600;
+            document.getElementById('editJailBantime').value = btn.dataset.bantime || 3600;
+            editErr.classList.add('d-none');
+            editErr.textContent = '';
+            if (!editModalInstance) editModalInstance = new bootstrap.Modal(editModalEl);
+            editModalInstance.show();
+        });
+    });
+
+    if (editForm) {
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('editJailSubmitBtn');
+            const cancelBtn = document.getElementById('editJailCancelBtn');
+            const origHtml = submitBtn.innerHTML;
+            editErr.classList.add('d-none');
+            submitBtn.disabled = true;
+            cancelBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+            try {
+                const payload = {
+                    jail: document.getElementById('editJailId').value,
+                    maxretry: parseInt(document.getElementById('editJailMaxretry').value, 10),
+                    findtime: parseInt(document.getElementById('editJailFindtime').value, 10),
+                    bantime: parseInt(document.getElementById('editJailBantime').value, 10)
+                };
+                const res = await secPostJson(SEC_ENDPOINTS.updateJail, payload);
+                if (res.status === 401) {
+                    window.location.href = SEC_ENDPOINTS.login;
+                    return;
+                }
+                if (!res.ok) {
+                    editErr.textContent = (res.data && res.data.error) || 'Failed to update policy.';
+                    editErr.classList.remove('d-none');
+                    submitBtn.disabled = false;
+                    cancelBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                    return;
+                }
+                if (editModalInstance) editModalInstance.hide();
+                showSecAlert((res.data && res.data.message) || 'Policy updated.', 'success');
+                setTimeout(() => window.location.reload(), 450);
+            } catch (err) {
+                editErr.textContent = `Request failed: ${err}`;
+                editErr.classList.remove('d-none');
+                submitBtn.disabled = false;
+                cancelBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+            }
+        });
+    }
+
+    // 4. Ban IP modal
+    const banTargetSelect = document.getElementById('banTargetSelect');
+    const banDurationGroup = document.getElementById('banDurationGroup');
+    const banDurationInput = document.getElementById('banDurationInput');
+    const banForm = document.getElementById('banIpForm');
+    const banErr = document.getElementById('banIpModalError');
+    const banModalEl = document.getElementById('banIpModal');
+
+    function updateBanDurationVisibility() {
+        if (!banTargetSelect || !banDurationGroup) return;
+        const val = banTargetSelect.value;
+        banDurationGroup.classList.toggle('d-none', val !== 'panel' && val !== 'all_and_panel');
+    }
+    if (banTargetSelect) {
+        banTargetSelect.addEventListener('change', updateBanDurationVisibility);
+        updateBanDurationVisibility();
+    }
+    document.querySelectorAll('.js-ban-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (banDurationInput) banDurationInput.value = btn.dataset.min;
+        });
+    });
+
+    if (banForm) {
+        banForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('banIpSubmitBtn');
+            const cancelBtn = document.getElementById('banIpCancelBtn');
+            const origHtml = submitBtn.innerHTML;
+            banErr.classList.add('d-none');
+            banErr.textContent = '';
+            submitBtn.disabled = true;
+            cancelBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Banning...';
+
+            try {
+                const payload = {
+                    ip: document.getElementById('banIpInput').value.trim(),
+                    target: banTargetSelect ? banTargetSelect.value : 'panel',
+                    duration_minutes: parseInt((banDurationInput && banDurationInput.value) || '60', 10)
+                };
+                const res = await secPostJson(SEC_ENDPOINTS.banIp, payload);
+                if (res.status === 401) {
+                    window.location.href = SEC_ENDPOINTS.login;
+                    return;
+                }
+                if (!res.ok) {
+                    banErr.textContent = (res.data && res.data.error) || 'Failed to ban IP.';
+                    banErr.classList.remove('d-none');
+                    submitBtn.disabled = false;
+                    cancelBtn.disabled = false;
+                    submitBtn.innerHTML = origHtml;
+                    return;
+                }
+                const inst = bootstrap.Modal.getInstance(banModalEl);
+                if (inst) inst.hide();
+                showSecAlert((res.data && res.data.message) || 'IP banned successfully.', 'success');
+                setTimeout(() => window.location.reload(), 450);
+            } catch (err) {
+                banErr.textContent = `Request failed: ${err}`;
+                banErr.classList.remove('d-none');
+                submitBtn.disabled = false;
+                cancelBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+            }
+        });
+    }
+
+    // 5. Unban IP modal
+    const unbanModalEl = document.getElementById('unbanIpModal');
+    const unbanMsgEl = document.getElementById('unbanIpModalMessage');
+    const unbanErrEl = document.getElementById('unbanIpModalError');
+    const unbanConfirmBtn = document.getElementById('unbanIpConfirmBtn');
+    const unbanCancelBtn = document.getElementById('unbanIpCancelBtn');
+    const unbanEverywhereCheck = document.getElementById('unbanEverywhereCheck');
+    let unbanModalInstance = null;
+    let pendingUnban = null;
+
+    document.querySelectorAll('.js-unban-ip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            pendingUnban = {
+                ip: btn.dataset.ip || '',
+                source: btn.dataset.source || 'all',
+                jail: btn.dataset.jail || 'all',
+                label: btn.dataset.label || ''
+            };
+            unbanErrEl.classList.add('d-none');
+            unbanErrEl.textContent = '';
+            unbanMsgEl.innerHTML = '';
+            unbanMsgEl.append('Are you sure you want to unban ');
+            const ipCode = document.createElement('code');
+            ipCode.textContent = pendingUnban.ip;
+            const lblStrong = document.createElement('strong');
+            lblStrong.textContent = pendingUnban.label;
+            unbanMsgEl.append(ipCode, ' from ', lblStrong, '?');
+            if (unbanEverywhereCheck) unbanEverywhereCheck.checked = true;
+            if (!unbanModalInstance) unbanModalInstance = new bootstrap.Modal(unbanModalEl);
+            unbanModalInstance.show();
+        });
+    });
+
+    if (unbanConfirmBtn) {
+        unbanConfirmBtn.addEventListener('click', async () => {
+            if (!pendingUnban) return;
+            const origHtml = unbanConfirmBtn.innerHTML;
+            unbanErrEl.classList.add('d-none');
+            unbanConfirmBtn.disabled = true;
+            unbanCancelBtn.disabled = true;
+            unbanConfirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Unbanning...';
+
+            const clearAll = unbanEverywhereCheck && unbanEverywhereCheck.checked;
+            const payload = {
+                ip: pendingUnban.ip,
+                source: clearAll ? 'all' : pendingUnban.source,
+                jail: clearAll ? 'all' : pendingUnban.jail
+            };
+
+            try {
+                const res = await secPostJson(SEC_ENDPOINTS.unbanIp, payload);
+                if (res.status === 401) {
+                    window.location.href = SEC_ENDPOINTS.login;
+                    return;
+                }
+                if (!res.ok) {
+                    unbanErrEl.textContent = (res.data && res.data.error) || 'Failed to unban IP.';
+                    unbanErrEl.classList.remove('d-none');
+                    unbanConfirmBtn.disabled = false;
+                    unbanCancelBtn.disabled = false;
+                    unbanConfirmBtn.innerHTML = origHtml;
+                    return;
+                }
+                if (unbanModalInstance) unbanModalInstance.hide();
+                showSecAlert((res.data && res.data.message) || 'IP unbanned successfully.', 'success');
+                setTimeout(() => window.location.reload(), 450);
+            } catch (err) {
+                unbanErrEl.textContent = `Request failed: ${err}`;
+                unbanErrEl.classList.remove('d-none');
+                unbanConfirmBtn.disabled = false;
+                unbanCancelBtn.disabled = false;
+                unbanConfirmBtn.innerHTML = origHtml;
+            }
+        });
+    }
+
+    // 6. Trusted Whitelist (ignoreip) form
+    const ignoreIpForm = document.getElementById('ignoreIpForm');
+    const ignoreIpInput = document.getElementById('ignoreIpInput');
+    const addMyIpBtn = document.getElementById('addMyIpBtn');
+
+    if (addMyIpBtn && ignoreIpInput) {
+        addMyIpBtn.addEventListener('click', () => {
+            const myIp = (addMyIpBtn.dataset.ip || '').trim();
+            if (!myIp) return;
+            const current = ignoreIpInput.value.trim();
+            const parts = current ? current.split(/[\s,;]+/) : [];
+            if (!parts.includes(myIp)) {
+                parts.push(myIp);
+                ignoreIpInput.value = parts.join(' ');
+            }
+            ignoreIpInput.focus();
+        });
+    }
+
+    if (ignoreIpForm) {
+        ignoreIpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveIgnoreIpBtn');
+            const origHtml = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+            try {
+                const res = await secPostJson(SEC_ENDPOINTS.ignoreIp, {
+                    ignoreips: ignoreIpInput ? ignoreIpInput.value : ''
+                });
+                if (res.status === 401) {
+                    window.location.href = SEC_ENDPOINTS.login;
+                    return;
+                }
+                if (!res.ok) {
+                    showSecAlert((res.data && res.data.error) || 'Failed to update whitelist.', 'danger');
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = origHtml;
+                    return;
+                }
+                showSecAlert((res.data && res.data.message) || 'Whitelist updated.', 'success');
+                setTimeout(() => window.location.reload(), 450);
+            } catch (err) {
+                showSecAlert(`Request failed: ${err}`, 'danger');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = origHtml;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

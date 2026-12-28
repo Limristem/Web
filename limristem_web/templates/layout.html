@@ -1,0 +1,1049 @@
+{% set active_lang = (g.user.language if g.user and g.user.language else '') or request.accept_languages.best_match(['en', 'it', 'fr', 'es', 'de']) or 'en' %}
+<!doctype html>
+<html lang="{{ active_lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{% endblock %} | {{ g.settings.app_name or 'Limristem Web' }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    {% if g.settings.favicon_url %}
+        <link rel="icon" href="{{ g.settings.favicon_url }}">
+    {% else %}
+        <link rel="icon" href="{{ url_for('static', filename='limristem-web.png') }}">
+    {% endif %}
+
+    <style>
+        :root {
+            --primary-color: #6366f1; /* Indigo */
+            --primary-hover: #4f46e5;
+            --bg-dark: #1f2937; /* Darker sidebar */
+            --bg-light: #f3f4f6;
+            --text-gray: #9ca3af;
+            --text-dark: #111827;
+        }
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            color: #374151;
+        }
+        
+        /* Sidebar Refinements */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-dark);
+            color: #fff;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .topbar-profile-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 8px 5px 14px;
+            border-radius: 9999px;
+            background-color: #fff;
+            border: 1px solid #e5e7eb;
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .topbar-profile-link:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.14);
+            color: var(--text-dark);
+        }
+        .topbar-profile-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            line-height: 1.2;
+            max-width: 170px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .topbar-profile-role {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            line-height: 1.2;
+        }
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            padding: 0 24px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            letter-spacing: -0.025em;
+        }
+        .sidebar-brand i {
+            margin-right: 12px;
+            color: var(--primary-color);
+        }
+        .nav-item {
+            padding: 0 12px;
+            margin-bottom: 4px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            color: #d1d5db;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .nav-link:hover {
+            background-color: rgba(255,255,255,0.05);
+            color: #fff;
+        }
+        .nav-link.active {
+            background-color: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .nav-link i {
+            width: 24px;
+            margin-right: 12px;
+            text-align: center;
+        }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            padding: 30px 40px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+        h2.h3 {
+            font-weight: 700;
+            color: var(--text-dark);
+            letter-spacing: -0.025em;
+        }
+        
+        /* Card & UI Refinements */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+            background-color: white;
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #f3f4f6;
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            border-radius: 10px 10px 0 0 !important;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Tabs Styling - Integrated Look */
+        .card-tabs {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+        .nav-tabs-custom {
+            border-bottom: none;
+            margin-bottom: -1px; /* Overlap with card body border if present, or just flush */
+        }
+        .nav-tabs-custom .nav-item {
+            padding: 0;
+            margin-right: 2px;
+        }
+        .nav-tabs-custom .nav-link {
+            border: none;
+            border-radius: 0;
+            color: #6b7280;
+            padding: 12px 20px;
+            font-weight: 500;
+            background: transparent;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-tabs-custom .nav-link:hover {
+            color: var(--primary-color);
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        .nav-tabs-custom .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            background: transparent;
+            font-weight: 600;
+        }
+        
+        /* Table Styles */
+        .table > :not(caption) > * > * {
+            padding: 1rem;
+            border-bottom-color: #f3f4f6;
+        }
+        .table th {
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+        
+        /* Buttons */
+        .btn {
+            font-weight: 500;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+        }
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+        }
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+        
+        /* Badges */
+        .badge {
+            font-weight: 500;
+            padding: 0.4em 0.8em;
+            border-radius: 4px;
+        }
+        
+        .status-badge {
+            background-color: #def7ec;
+            color: #03543f;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        /* Form Controls */
+        .form-control, .form-select {
+            border-radius: 6px;
+            border-color: #d1d5db;
+            padding: 0.6rem 0.8rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        .form-label {
+            font-weight: 500;
+            font-size: 0.875rem;
+            color: #374151;
+            margin-bottom: 0.4rem;
+        }
+        
+        .text-purple { color: var(--primary-color) !important; }
+        .text-green { color: #10b981 !important; }
+        .text-warning { color: #f59e0b !important; }
+        .text-info { color: #3b82f6 !important; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/password-generator.css', v=g.version or '0.0.1') }}">
+  </head>
+  <body>
+    
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            {% if g.settings.logo_url %}
+            <img src="{{ g.settings.logo_url }}" alt="Logo" style="height: 30px;" class="me-2">
+            {% else %}
+            <img src="{{ url_for('static', filename='limristem-web.png') }}" alt="Logo" style="height: 30px;" class="me-2">
+            {% endif %}
+            <span>{{ g.settings.app_name or 'Limristem Web' }}</span>
+        </div>
+        {% set ep = request.endpoint or '' %}
+        <div class="nav flex-column">
+            <div class="nav-item">
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if ep == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-home"></i> {{ _('Dashboard') }}
+                </a>
+            </div>
+            {% if g.can('users.read') %}
+            <div class="nav-item">
+                <a href="{{ url_for('users_page') }}" class="nav-link {% if 'user' in ep %}active{% endif %}">
+                    <i class="fas fa-users"></i> {% if g.is_tenant %}{{ _('Accounts & Resellers') }}{% else %}{{ _('Users & Resellers') }}{% endif %}
+                </a>
+            </div>
+            {% endif %}
+            {% if g.can('hosts.read') %}
+            <div class="nav-item">
+                <a href="{{ url_for('hosts_page') }}" class="nav-link {% if 'host' in ep %}active{% endif %}">
+                    <i class="fas fa-globe"></i> {{ _('Virtual Hosts') }}
+                </a>
+            </div>
+            {% endif %}
+            {% if g.can('databases.read') %}
+            <div class="nav-item">
+                <a href="{{ url_for('databases_page') }}" class="nav-link {% if 'databases' in ep %}active{% endif %}">
+                    <i class="fas fa-database"></i> {{ _('Databases') }}
+                </a>
+            </div>
+            {% endif %}
+            
+            {% if not g.is_tenant %}
+            <div class="nav-item">
+                <a class="nav-link" data-bs-toggle="collapse" href="#systemMenu" role="button" aria-expanded="false" aria-controls="systemMenu">
+                    <i class="fas fa-server"></i> {{ _('System') }} <i class="fas fa-chevron-down ms-auto" style="font-size: 0.8em;"></i>
+                </a>
+                <div class="collapse {% if 'php' in ep or 'backups' in ep or 'settings' in ep or 'about' in ep or 'cron' in ep or 'logs' in ep or 'admins' in ep or 'audit' in ep or 'security' in ep or 'firewall' in ep or 'api_token' in ep %}show{% endif %}" id="systemMenu">
+                    <div class="ps-3">
+                        {% if g.can('php.read') %}
+                        <a href="{{ url_for('php_page') }}" class="nav-link {% if 'php' in ep %}active{% endif %}">
+                            <i class="fas fa-code"></i> {{ _('PHP Versions') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('backups.read') %}
+                        <a href="{{ url_for('backups_page') }}" class="nav-link {% if 'backups' in ep %}active{% endif %}">
+                            <i class="fas fa-hdd"></i> {{ _('Backups') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('cron.read') %}
+                        <a href="{{ url_for('cron_page') }}" class="nav-link {% if 'cron' in ep %}active{% endif %}">
+                            <i class="fas fa-clock"></i> {{ _('Cron Jobs') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('logs.read') %}
+                        <a href="{{ url_for('logs_page') }}" class="nav-link {% if 'logs' in ep %}active{% endif %}">
+                            <i class="fas fa-file-alt"></i> {{ _('Logs') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('audit.read') %}
+                        <a href="{{ url_for('audit_page') }}" class="nav-link {% if ep == 'audit_page' %}active{% endif %}">
+                            <i class="fas fa-clipboard-list"></i> {{ _('Audit Log') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('admins.read') %}
+                        <a href="{{ url_for('admins_page') }}" class="nav-link {% if 'admins' in ep %}active{% endif %}">
+                            <i class="fas fa-users-cog"></i> {{ _('Administrators') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('firewall.read') %}
+                        <a href="{{ url_for('firewall_page') }}" class="nav-link {% if 'firewall' in ep %}active{% endif %}">
+                            <i class="fas fa-fire"></i> {{ _('Firewall') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('security.write') %}
+                        <a href="{{ url_for('security_page') }}" class="nav-link {% if ep == 'security_page' %}active{% endif %}">
+                            <i class="fas fa-shield-alt"></i> {{ _('Security') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('api_tokens.write') %}
+                        <a href="{{ url_for('api_tokens_page') }}" class="nav-link {% if 'api_token' in ep %}active{% endif %}">
+                            <i class="fas fa-key"></i> {{ _('API Tokens') }}
+                        </a>
+                        {% endif %}
+                        {% if g.can('settings.read') %}
+                        <a href="{{ url_for('settings_page') }}" class="nav-link {% if 'settings' in ep %}active{% endif %}">
+                            <i class="fas fa-cog"></i> {{ _('Settings') }}
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('about_page') }}" class="nav-link {% if ep == 'about_page' %}active{% endif %}">
+                            <i class="fas fa-info-circle"></i> {{ _('About') }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="nav-item mt-4 pt-2 border-top border-secondary border-opacity-25">
+                <a href="{{ url_for('logout') }}" id="sidebarLogoutLink" class="nav-link">
+                    <i class="fas fa-sign-out-alt"></i> {{ _('Logout') }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+            <div>
+                <h2 class="h3 mb-0">{% block page_header %}{{ self.title() }}{% endblock %}</h2>
+            </div>
+            <div class="d-flex align-items-center">
+                {% if not g.is_tenant %}
+                <!-- Alerts Dropdown -->
+                <div class="dropdown me-3">
+                    <a href="#" class="text-decoration-none text-muted position-relative" id="alertsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-bell fa-lg"></i>
+                        {% if g.unread_alerts > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ g.unread_alerts }}
+                            <span class="visually-hidden">unread messages</span>
+                        </span>
+                        {% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="alertsDropdown" style="width: 320px; border-radius: 10px;">
+                        <li class="dropdown-header fw-bold border-bottom py-2">{{ _('Notifications') }}</li>
+                        {% for alert in g.recent_alerts %}
+                        <li>
+                            <a class="dropdown-item d-flex align-items-start py-2" href="{{ url_for('alerts_page') }}">
+                                <div class="me-2 mt-1"><i class="fas fa-info-circle text-primary"></i></div>
+                                <div class="text-truncate" style="max-width: 240px;">
+                                    <div class="fw-bold small text-dark">{{ alert.subject }}</div>
+                                    <small class="d-block text-muted" style="font-size: 0.75rem;">{{ alert.timestamp|format_time('%H:%M') }}</small>
+                                </div>
+                                {% if not alert.is_read %}<span class="ms-auto badge bg-primary rounded-circle p-1" style="width:8px;height:8px;"> </span>{% endif %}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li><div class="dropdown-item text-muted small text-center py-3">{{ _('No new notifications.') }}</div></li>
+                        {% endfor %}
+                        <li><hr class="dropdown-divider my-0"></li>
+                        <li><a class="dropdown-item text-center text-primary fw-bold small py-2 bg-light rounded-bottom" href="{{ url_for('alerts_page') }}">{{ _('View All Alerts') }}</a></li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                <a href="{{ url_for('profile_page') }}" class="topbar-profile-link shadow-sm" title="{{ g.user.username if g.user else '' }}{% if g.role_label %} ({{ g.role_label }}){% endif %}">
+                    {% if g.user %}
+                    <div class="text-end d-none d-sm-block">
+                        <div class="topbar-profile-name">{{ g.user.nickname or g.user.username }}</div>
+                        <div class="topbar-profile-role {% if g.user_role == 'superadmin' %}text-primary{% elif g.user_role == 'alpha_reseller' %}text-danger{% elif g.user_role == 'master_reseller' %}text-warning{% elif g.user_role == 'reseller' %}text-info{% elif g.user_role == 'operator' %}text-success{% else %}text-muted{% endif %}">
+                            {{ g.role_label or g.user_role or 'admin' }}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if g.user and g.user.avatar_url %}
+                    <img src="{{ g.user.avatar_url }}" alt="Avatar" class="rounded-circle" style="width: 36px; height: 36px; object-fit: cover;">
+                    {% else %}
+                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm border-0" role="alert">
+                        {% if category == 'success' %}<i class="fas fa-check-circle me-2"></i>{% endif %}
+                        {% if category == 'error' %}<i class="fas fa-exclamation-circle me-2"></i>{% endif %}
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="mt-5 mb-4 text-center text-muted small">
+            {{ _('Powered by') }} <a href="https://limristem.eu/prodotti?id=web" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-muted fw-bold">Limristem</a><br>
+            {% if not g.is_tenant %}
+            <small class="text-muted">Limristem Web {{ g.version or _('unknown') }} | RAM: {{ ((sys_stats.ram_used or 0) / 1024**3)|round(1) }}GB/{{ ((sys_stats.ram_total or 0) / 1024**3)|round(1) }}GB | {{ _('Disk') }}: {{ (((sys_stats.disk_total or 0) - (sys_stats.disk_used or 0)) / 1024**3)|round(1) }}GB | CPU: {{ sys_stats.cpu or 0 }}% | Uptime: {{ sys_uptime }}</small>
+            {% else %}
+            <small class="text-muted">Limristem Web {{ g.version or '0.0.1' }}</small>
+            {% endif %}
+        </footer>
+    </div>
+
+    <!-- Global Toast Container -->
+    <div id="globalToastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
+
+    <!-- Global Bootstrap Confirmation Modal (replaces all native confirm() dialogs) -->
+    <div class="modal fade" id="globalConfirmModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header border-bottom">
+            <h5 class="modal-title fw-bold" id="globalConfirmTitle">
+              <i class="fas fa-exclamation-triangle text-warning me-2"></i>{{ _('Confirm Action') }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body py-4" id="globalConfirmMessage">{{ _('Are you sure?') }}</div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal" id="globalConfirmCancelBtn">{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-danger fw-bold px-4" id="globalConfirmOkBtn">{{ _('Confirm') }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/password-generator.js', v=g.version or '0.0.1') }}" defer></script>
+    <script>
+    (function () {
+        const CSRF_URL = "{{ url_for('get_csrf_token') }}";
+        const LOGOUT_URL = "{{ url_for('logout') }}";
+        const TOAST_STORAGE_KEY = 'limristem_pending_toasts_v1';
+
+        function getCsrf() {
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta && meta.content) return meta.content;
+            const inp = document.querySelector('input[name="csrf_token"]');
+            return inp ? inp.value : '';
+        }
+
+        function setCsrf(token) {
+            if (!token) return;
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta) meta.setAttribute('content', token);
+            document.querySelectorAll('input[name="csrf_token"]').forEach((el) => {
+                el.value = token;
+            });
+        }
+
+        async function refreshCsrf() {
+            try {
+                const res = await fetch(CSRF_URL, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) return null;
+                const data = await res.json().catch(() => ({}));
+                if (data && data.csrf_token) {
+                    setCsrf(data.csrf_token);
+                    return data.csrf_token;
+                }
+            } catch (err) {
+                console.error('CSRF refresh failed:', err);
+            }
+            return null;
+        }
+
+        function normalizeToastType(cat) {
+            if (!cat) return 'info';
+            const c = String(cat).toLowerCase();
+            if (c === 'error' || c === 'danger') return 'danger';
+            if (c === 'success') return 'success';
+            if (c === 'warning') return 'warning';
+            return 'info';
+        }
+
+        function showToast(message, type) {
+            if (!message) return;
+            const container = document.getElementById('globalToastContainer');
+            if (!container) return;
+            const bsType = normalizeToastType(type);
+            const iconMap = {
+                success: 'fa-check-circle',
+                danger: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+            const el = document.createElement('div');
+            el.className = `toast align-items-center text-bg-${bsType} border-0 shadow`;
+            el.setAttribute('role', 'alert');
+            el.setAttribute('aria-live', 'assertive');
+            el.setAttribute('aria-atomic', 'true');
+            el.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i class="fas ${iconMap[bsType] || 'fa-info-circle'}"></i>
+                        <span></span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>`;
+            el.querySelector('.toast-body span').textContent = String(message);
+            container.appendChild(el);
+            const t = new bootstrap.Toast(el, { delay: bsType === 'danger' ? 6500 : 4000 });
+            el.addEventListener('hidden.bs.toast', () => el.remove());
+            t.show();
+        }
+
+        function queueToasts(items) {
+            try {
+                if (!items || !items.length) return;
+                sessionStorage.setItem(TOAST_STORAGE_KEY, JSON.stringify(items));
+            } catch (_) {}
+        }
+
+        function flushQueuedToasts() {
+            try {
+                const raw = sessionStorage.getItem(TOAST_STORAGE_KEY);
+                if (!raw) return;
+                sessionStorage.removeItem(TOAST_STORAGE_KEY);
+                const items = JSON.parse(raw);
+                if (Array.isArray(items)) {
+                    items.forEach((it) => showToast(it.text || it.message, it.category || it.type || 'info'));
+                }
+            } catch (_) {}
+        }
+
+        function confirmDialog(message, opts) {
+            opts = opts || {};
+            return new Promise((resolve) => {
+                const modalEl = document.getElementById('globalConfirmModal');
+                if (!modalEl || typeof bootstrap === 'undefined') {
+                    resolve(false);
+                    return;
+                }
+                const titleEl = document.getElementById('globalConfirmTitle');
+                const msgEl = document.getElementById('globalConfirmMessage');
+                const okBtn = document.getElementById('globalConfirmOkBtn');
+                const cancelBtn = document.getElementById('globalConfirmCancelBtn');
+
+                titleEl.innerHTML = `<i class="fas ${opts.icon || 'fa-exclamation-triangle text-warning'} me-2"></i><span></span>`;
+                titleEl.querySelector('span').textContent = opts.title || {{ _('Confirm Action') | tojson }};
+                msgEl.textContent = message || {{ _('Are you sure you want to proceed?') | tojson }};
+                okBtn.textContent = opts.confirmText || {{ _('Confirm') | tojson }};
+                okBtn.className = `btn ${opts.confirmClass || 'btn-danger'} fw-bold px-4`;
+                cancelBtn.textContent = opts.cancelText || {{ _('Cancel') | tojson }};
+
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                let settled = false;
+                const finish = (val) => {
+                    if (settled) return;
+                    settled = true;
+                    okBtn.removeEventListener('click', onOk);
+                    modalEl.removeEventListener('hidden.bs.modal', onHidden);
+                    resolve(val);
+                };
+                const onOk = () => {
+                    finish(true);
+                    modal.hide();
+                };
+                const onHidden = () => finish(false);
+
+                okBtn.addEventListener('click', onOk);
+                modalEl.addEventListener('hidden.bs.modal', onHidden);
+                modal.show();
+            });
+        }
+
+        async function fetchWithCsrf(url, options) {
+            options = Object.assign({}, options || {});
+            const buildHeaders = (tok) => {
+                const h = new Headers(options.headers || {});
+                h.set('X-Requested-With', 'XMLHttpRequest');
+                if (!h.has('Accept')) h.set('Accept', 'application/json');
+                if (tok) h.set('X-CSRFToken', tok);
+                return h;
+            };
+            const updateBodyCsrf = (body, tok) => {
+                if (body instanceof FormData && tok) {
+                    body.set('csrf_token', tok);
+                }
+                return body;
+            };
+
+            let tok = getCsrf();
+            let res = await fetch(url, Object.assign({}, options, {
+                credentials: 'same-origin',
+                headers: buildHeaders(tok),
+                body: updateBodyCsrf(options.body, tok)
+            }));
+
+            if (res.status === 400) {
+                const cloned = res.clone();
+                const errData = await cloned.json().catch(() => null);
+                if (errData && errData.csrf_error) {
+                    const fresh = await refreshCsrf();
+                    if (fresh) {
+                        res = await fetch(url, Object.assign({}, options, {
+                            credentials: 'same-origin',
+                            headers: buildHeaders(fresh),
+                            body: updateBodyCsrf(options.body, fresh)
+                        }));
+                    }
+                }
+            }
+            return res;
+        }
+
+        async function submitFormAjax(form, submitter) {
+            const confirmMsg = (submitter && submitter.getAttribute('data-confirm'))
+                || form.getAttribute('data-confirm');
+            if (confirmMsg) {
+                const confirmTitle = (submitter && submitter.getAttribute('data-confirm-title'))
+                    || form.getAttribute('data-confirm-title')
+                    || 'Confirm Action';
+                const confirmBtnClass = (submitter && submitter.getAttribute('data-confirm-class'))
+                    || form.getAttribute('data-confirm-class')
+                    || 'btn-danger';
+                const ok = await confirmDialog(confirmMsg, { title: confirmTitle, confirmClass: confirmBtnClass });
+                if (!ok) return;
+            }
+
+            const actionUrl = (submitter && submitter.getAttribute('formaction'))
+                || form.getAttribute('action')
+                || window.location.href;
+            const formData = new FormData(form);
+            if (submitter && submitter.name) {
+                formData.set(submitter.name, submitter.value || '1');
+            }
+            const csrfVal = getCsrf();
+            if (csrfVal && !formData.has('csrf_token')) {
+                formData.set('csrf_token', csrfVal);
+            }
+
+            const btn = submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+            let origHtml = null;
+            if (btn) {
+                btn.disabled = true;
+                if (btn.tagName === 'BUTTON') {
+                    origHtml = btn.innerHTML;
+                    if (!btn.classList.contains('btn-xs') && btn.textContent.trim().length > 0) {
+                        const label = btn.textContent.trim();
+                        btn.textContent = '';
+                        const sp = document.createElement('span');
+                        sp.className = 'spinner-border spinner-border-sm me-1';
+                        sp.setAttribute('role', 'status');
+                        sp.setAttribute('aria-hidden', 'true');
+                        btn.appendChild(sp);
+                        btn.appendChild(document.createTextNode(label));
+                    }
+                }
+            }
+
+            try {
+                const res = await fetchWithCsrf(actionUrl, { method: 'POST', body: formData });
+                const ct = (res.headers.get('content-type') || '').toLowerCase();
+                let data = null;
+                if (ct.includes('application/json')) {
+                    data = await res.json().catch(() => null);
+                }
+
+                if (res.status === 401 && data && data.redirect) {
+                    queueToasts([{ category: 'warning', text: data.error || 'Session expired.' }]);
+                    window.location.href = data.redirect;
+                    return;
+                }
+
+                if (data) {
+                    if (res.ok && data.ok !== false) {
+                        const openModalEl = form.closest('.modal');
+                        if (openModalEl) {
+                            const mInst = bootstrap.Modal.getInstance(openModalEl);
+                            if (mInst) mInst.hide();
+                        }
+                        const toasts = (Array.isArray(data.messages) && data.messages.length)
+                            ? data.messages
+                            : (data.message ? [{ category: 'success', text: data.message }] : []);
+                        if (form.dataset.noReload === '1') {
+                            toasts.forEach((t) => showToast(t.text, t.category));
+                        } else if (data.redirect) {
+                            queueToasts(toasts);
+                            const dest = new URL(data.redirect, window.location.origin);
+                            if (dest.pathname === window.location.pathname && dest.search === window.location.search) {
+                                window.location.reload();
+                            } else {
+                                window.location.href = data.redirect;
+                            }
+                        } else {
+                            queueToasts(toasts);
+                            window.location.reload();
+                        }
+                    } else {
+                        const errText = data.error || data.message || `Request failed (HTTP ${res.status})`;
+                        showToast(errText, 'danger');
+                    }
+                } else {
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        showToast(`Server error (HTTP ${res.status}). Please try again.`, 'danger');
+                    }
+                }
+            } catch (err) {
+                showToast(`Network error: ${err}`, 'danger');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    if (origHtml !== null) btn.innerHTML = origHtml;
+                }
+            }
+        }
+
+        // Intercept EVERY POST form panel-wide (unless opted into custom AJAX via data-custom-ajax="1")
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            if (form.dataset.customAjax === '1') return;
+            const method = (form.getAttribute('method') || 'get').toLowerCase();
+            if (method !== 'post') return;
+            e.preventDefault();
+            submitFormAjax(form, e.submitter || null);
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            flushQueuedToasts();
+            const logoutLink = document.getElementById('sidebarLogoutLink');
+            if (logoutLink) {
+                logoutLink.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    try {
+                        const res = await fetchWithCsrf(LOGOUT_URL, { method: 'POST' });
+                        const data = await res.json().catch(() => ({}));
+                        window.location.href = (data && data.redirect) ? data.redirect : '/login';
+                    } catch (_) {
+                        window.location.href = LOGOUT_URL;
+                    }
+                });
+            }
+        });
+
+        window.LimristemAjax = {
+            getCsrf,
+            setCsrf,
+            refreshCsrf,
+            fetchWithCsrf,
+            showToast,
+            queueToasts,
+            confirm: confirmDialog,
+            submitForm: submitFormAjax
+        };
+    })();
+    </script>
+    <script>
+        // Tab Persistence Script
+        document.addEventListener('DOMContentLoaded', function() {
+            var path = window.location.pathname;
+            
+            // Restore Tab
+            var activeTab = localStorage.getItem('activeTab_' + path);
+            if (activeTab) {
+                var tabTrigger = document.querySelector('button[data-bs-target="' + activeTab + '"]');
+                if (tabTrigger) {
+                    var tab = new bootstrap.Tab(tabTrigger);
+                    tab.show();
+                }
+            }
+
+            // Save Tab on Click
+            var tabEl = document.querySelectorAll('button[data-bs-toggle="tab"]');
+            tabEl.forEach(function(el) {
+                el.addEventListener('shown.bs.tab', function (event) {
+                    var target = event.target.getAttribute('data-bs-target');
+                    localStorage.setItem('activeTab_' + path, target);
+                });
+            });
+        });
+    </script>
+    
+    <!-- Accessibility Button -->
+    <button class="btn btn-primary rounded-circle shadow-lg" type="button" data-bs-toggle="modal" data-bs-target="#accessibilityModal" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; z-index: 1050; display: flex; align-items: center; justify-content: center;" aria-label="{{ _('Accessibility Options') }}">
+        <i class="fas fa-universal-access fa-2x"></i>
+    </button>
+
+    <!-- Accessibility Modal -->
+    <div class="modal fade" id="accessibilityModal" tabindex="-1" aria-labelledby="accessibilityModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header bg-primary text-white border-0">
+            <h5 class="modal-title fw-bold" id="accessibilityModalLabel"><i class="fas fa-universal-access me-2"></i>{{ _('Accessibility Menu') }}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-4">
+              
+              <!-- Text Size -->
+              <div class="mb-4">
+                  <h6 class="fw-bold text-dark"><i class="fas fa-text-height me-2 text-primary"></i>{{ _('Text Size') }}</h6>
+                  <div class="btn-group w-100" role="group">
+                      <button type="button" class="btn btn-outline-secondary" id="btnTextDec">{{ _('Decrease') }}</button>
+                      <button type="button" class="btn btn-outline-primary fw-bold" id="btnTextReset">{{ _('Default') }}</button>
+                      <button type="button" class="btn btn-outline-secondary" id="btnTextInc">{{ _('Increase') }}</button>
+                  </div>
+              </div>
+              
+              <!-- Contrast & Colors -->
+              <div class="mb-4">
+                  <h6 class="fw-bold text-dark"><i class="fas fa-adjust me-2 text-primary"></i>{{ _('Color & Contrast') }}</h6>
+                  <div class="d-grid gap-2">
+                      <button type="button" class="btn btn-outline-dark" id="btnHighContrast">{{ _('Toggle High Contrast') }}</button>
+                      <button type="button" class="btn btn-outline-dark" id="btnInvertColors">{{ _('Invert Colors') }}</button>
+                      <button type="button" class="btn btn-outline-dark" id="btnGrayscale">{{ _('Grayscale') }}</button>
+                  </div>
+              </div>
+              
+              <!-- Reading & Focus -->
+              <div class="mb-4">
+                  <h6 class="fw-bold text-dark"><i class="fas fa-book-reader me-2 text-primary"></i>{{ _('Reading Aids') }}</h6>
+                  <div class="d-grid gap-2">
+                      <button type="button" class="btn btn-outline-dark" id="btnDyslexic">{{ _('Dyslexia Friendly Font') }}</button>
+                      <button type="button" class="btn btn-outline-dark" id="btnHighlightLinks">{{ _('Highlight Links') }}</button>
+                      <button type="button" class="btn btn-outline-dark" id="btnLargeCursor">{{ _('Large Cursor') }}</button>
+                      <button type="button" class="btn btn-outline-dark" id="btnReadingGuide">{{ _('Reading Guide') }}</button>
+                  </div>
+              </div>
+
+              <!-- Reset All -->
+              <div class="text-center mt-4">
+                  <button type="button" class="btn btn-danger px-4 rounded-pill fw-bold" id="btnResetAccessibility"><i class="fas fa-undo me-2"></i>{{ _('Reset All Settings') }}</button>
+              </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reading Guide Element -->
+    <div id="readingGuide" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 5px; background-color: rgba(99, 102, 241, 0.5); z-index: 9999; pointer-events: none; box-shadow: 0 0 10px rgba(99,102,241,0.8);"></div>
+
+    <!-- Accessibility Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const body = document.body;
+            let currentZoom = parseFloat(localStorage.getItem('acc_zoom')) || 1.0;
+            let isHighContrast = localStorage.getItem('acc_contrast') === 'true';
+            let isInverted = localStorage.getItem('acc_invert') === 'true';
+            let isGrayscale = localStorage.getItem('acc_grayscale') === 'true';
+            let isDyslexic = localStorage.getItem('acc_dyslexic') === 'true';
+            let isLinksHighlighted = localStorage.getItem('acc_links') === 'true';
+            let isLargeCursor = localStorage.getItem('acc_cursor') === 'true';
+            let isReadingGuide = localStorage.getItem('acc_guide') === 'true';
+
+            const guideEl = document.getElementById('readingGuide');
+
+            function applySettings() {
+                // Text Size
+                document.documentElement.style.fontSize = (currentZoom * 100) + '%';
+                
+                // Filters (Invert, Grayscale, Contrast)
+                let filters = [];
+                if(isInverted) filters.push('invert(100%) hue-rotate(180deg)');
+                if(isGrayscale) filters.push('grayscale(100%)');
+                if(isHighContrast) filters.push('contrast(150%) saturate(200%)');
+                
+                if(filters.length > 0) {
+                    body.style.filter = filters.join(' ');
+                    // Fix background if inverted
+                    if (isInverted) body.style.backgroundColor = '#111';
+                } else {
+                    body.style.filter = 'none';
+                    body.style.backgroundColor = 'var(--bg-light)';
+                }
+
+                // Dyslexic Font
+                if(isDyslexic) {
+                    body.style.fontFamily = '"Comic Sans MS", "Arial", sans-serif';
+                    body.style.letterSpacing = '0.05em';
+                    body.style.wordSpacing = '0.1em';
+                } else {
+                    body.style.fontFamily = "'Inter', sans-serif";
+                    body.style.letterSpacing = 'normal';
+                    body.style.wordSpacing = 'normal';
+                }
+
+                // Highlight Links
+                const links = document.querySelectorAll('a');
+                links.forEach(link => {
+                    if(isLinksHighlighted) {
+                        link.style.textDecoration = 'underline';
+                        link.style.textDecorationColor = '#ff0000';
+                        link.style.textDecorationThickness = '3px';
+                        link.style.backgroundColor = 'yellow';
+                        link.style.color = '#000';
+                    } else {
+                        link.style.textDecoration = '';
+                        link.style.textDecorationColor = '';
+                        link.style.textDecorationThickness = '';
+                        link.style.backgroundColor = '';
+                        link.style.color = '';
+                    }
+                });
+
+                // Large Cursor
+                if(isLargeCursor) {
+                    body.style.cursor = 'crosshair';
+                    // Apply to all elements
+                    const style = document.getElementById('acc-cursor-style') || document.createElement('style');
+                    style.id = 'acc-cursor-style';
+                    style.innerHTML = '* { cursor: crosshair !important; }';
+                    document.head.appendChild(style);
+                } else {
+                    body.style.cursor = 'default';
+                    const style = document.getElementById('acc-cursor-style');
+                    if(style) style.remove();
+                }
+
+                // Reading Guide
+                if(isReadingGuide) {
+                    guideEl.style.display = 'block';
+                    document.addEventListener('mousemove', moveReadingGuide);
+                } else {
+                    guideEl.style.display = 'none';
+                    document.removeEventListener('mousemove', moveReadingGuide);
+                }
+
+                // Save to localStorage
+                localStorage.setItem('acc_zoom', currentZoom);
+                localStorage.setItem('acc_contrast', isHighContrast);
+                localStorage.setItem('acc_invert', isInverted);
+                localStorage.setItem('acc_grayscale', isGrayscale);
+                localStorage.setItem('acc_dyslexic', isDyslexic);
+                localStorage.setItem('acc_links', isLinksHighlighted);
+                localStorage.setItem('acc_cursor', isLargeCursor);
+                localStorage.setItem('acc_guide', isReadingGuide);
+                
+                // Update button active states
+                document.getElementById('btnHighContrast').classList.toggle('active', isHighContrast);
+                document.getElementById('btnInvertColors').classList.toggle('active', isInverted);
+                document.getElementById('btnGrayscale').classList.toggle('active', isGrayscale);
+                document.getElementById('btnDyslexic').classList.toggle('active', isDyslexic);
+                document.getElementById('btnHighlightLinks').classList.toggle('active', isLinksHighlighted);
+                document.getElementById('btnLargeCursor').classList.toggle('active', isLargeCursor);
+                document.getElementById('btnReadingGuide').classList.toggle('active', isReadingGuide);
+            }
+
+            function moveReadingGuide(e) {
+                guideEl.style.top = e.clientY + 'px';
+            }
+
+            // Events
+            document.getElementById('btnTextInc').addEventListener('click', () => { currentZoom = Math.min(1.5, currentZoom + 0.1); applySettings(); });
+            document.getElementById('btnTextDec').addEventListener('click', () => { currentZoom = Math.max(0.7, currentZoom - 0.1); applySettings(); });
+            document.getElementById('btnTextReset').addEventListener('click', () => { currentZoom = 1.0; applySettings(); });
+            
+            document.getElementById('btnHighContrast').addEventListener('click', () => { isHighContrast = !isHighContrast; applySettings(); });
+            document.getElementById('btnInvertColors').addEventListener('click', () => { isInverted = !isInverted; applySettings(); });
+            document.getElementById('btnGrayscale').addEventListener('click', () => { isGrayscale = !isGrayscale; applySettings(); });
+            document.getElementById('btnDyslexic').addEventListener('click', () => { isDyslexic = !isDyslexic; applySettings(); });
+            document.getElementById('btnHighlightLinks').addEventListener('click', () => { isLinksHighlighted = !isLinksHighlighted; applySettings(); });
+            document.getElementById('btnLargeCursor').addEventListener('click', () => { isLargeCursor = !isLargeCursor; applySettings(); });
+            document.getElementById('btnReadingGuide').addEventListener('click', () => { isReadingGuide = !isReadingGuide; applySettings(); });
+
+            document.getElementById('btnResetAccessibility').addEventListener('click', () => {
+                currentZoom = 1.0;
+                isHighContrast = false;
+                isInverted = false;
+                isGrayscale = false;
+                isDyslexic = false;
+                isLinksHighlighted = false;
+                isLargeCursor = false;
+                isReadingGuide = false;
+                applySettings();
+            });
+
+            // Re-apply links highlight periodically in case new elements are injected
+            const observer = new MutationObserver(() => {
+                if(isLinksHighlighted) applySettings();
+            });
+            observer.observe(body, { childList: true, subtree: true });
+
+            // Initial apply
+            applySettings();
+        });
+    </script>
+  </body>
+</html>

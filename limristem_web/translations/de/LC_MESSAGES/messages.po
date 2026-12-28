@@ -1,0 +1,3233 @@
+# German translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-27 10:18+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: templates/about.html:2 templates/layout.html:368
+msgid "About"
+msgstr "Über"
+
+#: templates/about.html:15
+msgid "Lightweight, secure, and high-performance server control panel."
+msgstr "Schlankes, sicheres und leistungsstarkes Server-Kontrollpanel."
+
+#: templates/about.html:19 templates/settings.html:230
+msgid "Version"
+msgstr "Version"
+
+#: templates/about.html:24
+msgid "Release Date"
+msgstr "Veröffentlichungsdatum"
+
+#: templates/about.html:29 templates/settings.html:185
+msgid "Channel"
+msgstr "Kanal"
+
+#: templates/about.html:40
+msgid "License"
+msgstr "Lizenz"
+
+#: templates/about.html:49
+msgid "Credits & Distribution"
+msgstr "Danksagung & Vertrieb"
+
+#: templates/about.html:55
+msgid "Author & Distributor"
+msgstr "Autor & Distributor"
+
+#: templates/about.html:61
+msgid "Official distribution, branding, and product stewardship."
+msgstr "Offizieller Vertrieb, Marke und Produktbetreuung."
+
+#: templates/about.html:68
+msgid "Sub-author & Lead Orchestrator"
+msgstr "Co-Autor & Leitender Orchestrator"
+
+#: templates/about.html:74
+msgid "Concept, architecture direction, specifications, testing, and human oversight."
+msgstr "Konzept, Architekturleitung, Spezifikationen, Tests und menschliche Aufsicht."
+
+#: templates/about.html:88
+msgid "AI-Assisted, Human-Orchestrated Development"
+msgstr "KI-unterstützte, menschlich orchestrierte Entwicklung"
+
+#: templates/about.html:90
+msgid "The primary software development and selected graphical assets of Limristem Web were created with the assistance of Artificial Intelligence (AI) tools."
+msgstr "Die primäre Softwareentwicklung und ausgewählte grafische Elemente von Limristem Web wurden mit Unterstützung von Künstlicher Intelligenz (KI) erstellt."
+
+#: templates/about.html:93
+msgid "The entire project is strictly human-orchestrated: every feature request, architectural decision, security requirement, creative direction, verification, and release decision originates from human intent (Cristian Salvo Leonardi / Limristem), not from autonomous machine initiative."
+msgstr "Das gesamte Projekt ist strikt menschlich orchestriert: Jede Funktionsanforderung, Architekturentscheidung, Sicherheitsvorgabe, kreative Leitung, Prüfung und Freigabe entspringt menschlicher Absicht (Cristian Salvo Leonardi / Limristem) und nicht autonomer Maschineninitiative."
+
+#: templates/about.html:97
+msgid "This notice is provided for transparency and attribution clarity regarding AI-assisted contributions. Distribution and usage rights are governed exclusively by the applicable license (CC BY-NC 4.0)."
+msgstr "Dieser Hinweis dient der Transparenz und klaren Zuordnung KI-unterstützter Beiträge. Vertriebs- und Nutzungsrechte unterliegen ausschließlich der geltenden Lizenz (CC BY-NC 4.0)."
+
+#: templates/about.html:107
+msgid "Stack"
+msgstr "Technologie-Stack"
+
+#: templates/about.html:111
+msgid "Official Website"
+msgstr "Offizielle Website"
+
+#: templates/about.html:114
+msgid "GitHub Repository"
+msgstr "GitHub-Repository"
+
+#: templates/admins.html:2 templates/layout.html:344 templates/security.html:105
+msgid "Administrators"
+msgstr "Administratoren"
+
+#: templates/admins.html:6
+msgid "Manage panel administrators and roles (RBAC)."
+msgstr "Panel-Administratoren und Rollen (RBAC) verwalten."
+
+#: templates/admins.html:8
+msgid "New Admin"
+msgstr "Neuer Admin"
+
+#: templates/admins.html:17 templates/admins.html:148 templates/backups.html:130 templates/backups.html:309 templates/databases.html:280 templates/databases.html:401 templates/login.html:53 templates/profile.html:58 templates/user_form.html:137
+msgid "Username"
+msgstr "Benutzername"
+
+#: templates/admins.html:18 templates/admins.html:82 templates/admins.html:157
+msgid "Role"
+msgstr "Rolle"
+
+#: templates/admins.html:19 templates/admins.html:94 templates/admins.html:165 templates/user_form.html:156
+msgid "Email"
+msgstr "E-Mail"
+
+#: templates/admins.html:20 templates/dashboard.html:116 templates/firewall.html:10 templates/security.html:225
+msgid "Status"
+msgstr "Status"
+
+#: templates/admins.html:21
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+#: templates/admins.html:22 templates/backups.html:21 templates/firewall.html:248 templates/security.html:353 templates/security_bans.html:79 templates/security_events.html:188 templates/security_events.html:292 templates/users.html:76 templates/users.html:253
+msgid "Actions"
+msgstr "Aktionen"
+
+#: templates/admins.html:32
+msgid "You"
+msgstr "Du"
+
+#: templates/admins.html:47 templates/admins.html:105 templates/dashboard.html:125 templates/firewall.html:13 templates/security.html:139 templates/security.html:291 templates/security.html:389 templates/security_bans.html:115 templates/security_events.html:247 templates/security_events.html:341
+msgid "Active"
+msgstr "Aktiv"
+
+#: templates/admins.html:49 templates/security.html:296
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#: templates/admins.html:53 templates/backups.html:31 templates/security.html:385 templates/security_bans.html:111 templates/security_events.html:243 templates/security_events.html:337 templates/settings.html:196
+msgid "Never"
+msgstr "Nie"
+
+#: templates/admins.html:61
+msgid "Delete this administrator?"
+msgstr "Diesen Administrator löschen?"
+
+#: templates/admins.html:62
+msgid "Delete Administrator"
+msgstr "Administrator löschen"
+
+#: templates/admins.html:77 templates/backups.html:37 templates/backups.html:39 templates/cron.html:42
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: templates/admins.html:90 templates/admins.html:169 templates/profile.html:62
+msgid "Nickname"
+msgstr "Spitzname"
+
+#: templates/admins.html:98
+msgid "New password"
+msgstr "Neues Passwort"
+
+#: templates/admins.html:99
+msgid "Leave empty to keep"
+msgstr "Leer lassen, um beizubehalten"
+
+#: templates/admins.html:112 templates/admins.html:174 templates/alerts.html:72 templates/backups.html:206 templates/backups.html:387 templates/cron.html:90 templates/databases.html:252 templates/databases.html:306 templates/databases.html:450 templates/firewall.html:442 templates/firewall.html:466 templates/firewall.html:489 templates/firewall.html:514 templates/firewall.html:534 templates/hosts.html:773 templates/import_host.html:35 templates/layout.html:484 templates/layout.html:611 templates/profile.html:204 templates/security.html:596 templates/security.html:627 templates/security.html:674 templates/security_bans.html:239 templates/security_bans.html:284 templates/security_bans.html:304 templates/security_events.html:520 templates/user_form.html:467 templates/user_form.html:508 templates/users.html:527
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: templates/admins.html:113 templates/firewall.html:97 templates/firewall.html:112 templates/security.html:465
+msgid "Save"
+msgstr "Speichern"
+
+#: templates/admins.html:119
+msgid "No administrators found."
+msgstr "Keine Administratoren gefunden."
+
+#: templates/admins.html:128
+msgid "Roles"
+msgstr "Rollen"
+
+#: templates/admins.html:130
+msgid "Full access: settings, updates, admins, security"
+msgstr "Vollzugriff: Einstellungen, Updates, Admins, Sicherheit"
+
+#: templates/admins.html:131
+msgid "Manage users, hosts, databases, backups, PHP (no settings/admins)"
+msgstr "Verwaltet Benutzer, Hosts, Datenbanken, Backups, PHP (ohne Einstellungen/Admins)"
+
+#: templates/admins.html:132
+msgid "View-only access to dashboards and logs"
+msgstr "Nur-Lese-Zugriff auf Dashboards und Protokolle"
+
+#: templates/admins.html:143
+msgid "Create administrator"
+msgstr "Administrator erstellen"
+
+#: templates/admins.html:152 templates/backups.html:134 templates/backups.html:313 templates/databases.html:424 templates/login.html:60 templates/settings.html:341
+msgid "Password"
+msgstr "Passwort"
+
+#: templates/admins.html:154
+msgid "Min 12 chars, letters and numbers."
+msgstr "Mind. 12 Zeichen, Buchstaben und Zahlen."
+
+#: templates/admins.html:175 templates/databases.html:368 templates/databases.html:427
+msgid "Create"
+msgstr "Erstellen"
+
+#: templates/alerts.html:2
+msgid "System Alerts"
+msgstr "Systemwarnungen"
+
+#: templates/alerts.html:10
+msgid "System Alerts History"
+msgstr "Verlauf der Systemwarnungen"
+
+#: templates/alerts.html:12
+msgid "Showing latest"
+msgstr "Zuletzt angezeigt"
+
+#: templates/alerts.html:19 templates/alerts.html:74 templates/alerts.html:123 templates/alerts.html:131
+msgid "Clear All"
+msgstr "Alle löschen"
+
+#: templates/alerts.html:27 templates/security_events.html:182
+msgid "Timestamp"
+msgstr "Zeitstempel"
+
+#: templates/alerts.html:28
+msgid "Type"
+msgstr "Typ"
+
+#: templates/alerts.html:29
+msgid "Subject"
+msgstr "Betreff"
+
+#: templates/alerts.html:30
+msgid "Message"
+msgstr "Nachricht"
+
+#: templates/alerts.html:51
+msgid "No alerts found."
+msgstr "Keine Warnungen gefunden."
+
+#: templates/alerts.html:64
+msgid "Clear All Alerts"
+msgstr "Alle Warnungen löschen"
+
+#: templates/alerts.html:68
+msgid "Are you sure you want to delete all system alert history?"
+msgstr "Möchten Sie wirklich den gesamten Verlauf der Systemwarnungen löschen?"
+
+#: templates/alerts.html:89
+msgid "Clearing..."
+msgstr "Wird gelöscht..."
+
+#: templates/api_tokens.html:2 templates/firewall.html:71 templates/layout.html:359
+msgid "API Tokens"
+msgstr "API-Tokens"
+
+#: templates/api_tokens.html:8
+msgid "Create token"
+msgstr "Token erstellen"
+
+#: templates/api_tokens.html:11
+msgid "Copy this token now"
+msgstr "Kopieren Sie diesen Token jetzt"
+
+#: templates/api_tokens.html:11
+msgid "it will not be shown again."
+msgstr "er wird nicht erneut angezeigt."
+
+#: templates/api_tokens.html:17 templates/api_tokens.html:59 templates/settings.html:140
+msgid "Name"
+msgstr "Name"
+
+#: templates/api_tokens.html:20
+msgid "Generate"
+msgstr "Generieren"
+
+#: templates/api_tokens.html:26
+msgid "Usage"
+msgstr "Verwendung"
+
+#: templates/api_tokens.html:54
+msgid "Your tokens"
+msgstr "Ihre Tokens"
+
+#: templates/api_tokens.html:60
+msgid "Prefix"
+msgstr "Präfix"
+
+#: templates/api_tokens.html:61
+msgid "Created"
+msgstr "Erstellt"
+
+#: templates/api_tokens.html:62
+msgid "Last used"
+msgstr "Zuletzt verwendet"
+
+#: templates/api_tokens.html:75
+msgid "Revoke this token?"
+msgstr "Diesen Token widerrufen?"
+
+#: templates/api_tokens.html:75
+msgid "Revoke API Token"
+msgstr "API-Token widerrufen"
+
+#: templates/api_tokens.html:77 templates/databases.html:98 templates/databases.html:157
+msgid "Revoke"
+msgstr "Widerrufen"
+
+#: templates/api_tokens.html:82
+msgid "No tokens yet."
+msgstr "Noch keine Tokens vorhanden."
+
+#: templates/audit.html:2 templates/layout.html:339 templates/security.html:110
+msgid "Audit Log"
+msgstr "Audit-Protokoll"
+
+#: templates/audit.html:9
+msgid "Filter by action (e.g. auth.login_success)"
+msgstr "Nach Aktion filtern (z. B. auth.login_success)"
+
+#: templates/audit.html:11
+msgid "Filter"
+msgstr "Filtern"
+
+#: templates/audit.html:12
+msgid "Clear"
+msgstr "Zurücksetzen"
+
+#: templates/audit.html:35
+msgid "Time (UTC)"
+msgstr "Zeit (UTC)"
+
+#: templates/audit.html:36
+msgid "Actor"
+msgstr "Akteur"
+
+#: templates/audit.html:37
+msgid "IP"
+msgstr "IP"
+
+#: templates/audit.html:38 templates/cron.html:16 templates/firewall.html:137 templates/firewall.html:242 templates/firewall.html:370 templates/settings.html:141
+msgid "Action"
+msgstr "Aktion"
+
+#: templates/audit.html:39 templates/user_form.html:497
+msgid "Resource"
+msgstr "Ressource"
+
+#: templates/audit.html:40
+msgid "Details"
+msgstr "Details"
+
+#: templates/audit.html:61
+msgid "No audit entries yet."
+msgstr "Noch keine Audit-Einträge vorhanden."
+
+#: templates/audit.html:68
+msgid "entries"
+msgstr "Einträge"
+
+#: templates/audit.html:71 templates/security_bans.html:165 templates/security_events.html:392
+msgid "Prev"
+msgstr "Zurück"
+
+#: templates/audit.html:75 templates/security_bans.html:175 templates/security_events.html:402
+msgid "Next"
+msgstr "Weiter"
+
+#: templates/audit.html:84
+msgid "Audit log is append-only (hash-chained). File mirror under instance/logs/audit.log or /var/log/limristem-web/audit.log."
+msgstr "Das Audit-Protokoll ist append-only (Hash-verkettet). Dateispiegel unter instance/logs/audit.log oder /var/log/limristem-web/audit.log."
+
+#: templates/backups.html:2 templates/layout.html:324
+msgid "Backups"
+msgstr "Sicherungen"
+
+#: templates/backups.html:7
+msgid "Backup Jobs"
+msgstr "Sicherungsaufträge"
+
+#: templates/backups.html:9
+msgid "New Backup Job"
+msgstr "Neues Backup"
+
+#: templates/backups.html:16 templates/backups.html:72 templates/backups.html:255 templates/cron.html:13 templates/cron.html:70
+msgid "Job Name"
+msgstr "Auftragsname"
+
+#: templates/backups.html:17 templates/firewall.html:298
+msgid "Source"
+msgstr "Quelle"
+
+#: templates/backups.html:18 templates/firewall.html:296
+msgid "Destination"
+msgstr "Ziel"
+
+#: templates/backups.html:19 templates/backups.html:83 templates/backups.html:265 templates/cron.html:15
+msgid "Frequency"
+msgstr "Häufigkeit"
+
+#: templates/backups.html:20
+msgid "Last Run"
+msgstr "Letzte Ausführung"
+
+#: templates/backups.html:35 templates/cron.html:36
+msgid "Run Now"
+msgstr "Jetzt ausführen"
+
+#: templates/backups.html:42
+msgid "Delete this backup job?"
+msgstr "Diesen Sicherungsauftrag löschen?"
+
+#: templates/backups.html:43
+msgid "Delete Backup Job"
+msgstr "Sicherungsauftrag löschen"
+
+#: templates/backups.html:45 templates/firewall.html:467 templates/firewall.html:490 templates/hosts.html:85 templates/users.html:209 templates/users.html:326
+msgid "Delete"
+msgstr "Löschen"
+
+#: templates/backups.html:51
+msgid "No backup jobs defined."
+msgstr "Keine Sicherungsaufträge definiert."
+
+#: templates/backups.html:64
+msgid "Create Backup Job"
+msgstr "Sicherungsauftrag erstellen"
+
+#: templates/backups.html:76 templates/backups.html:259
+msgid "Source Path"
+msgstr "Quellpfad"
+
+#: templates/backups.html:90 templates/backups.html:272
+msgid "Retention (Days)"
+msgstr "Aufbewahrung (Tage)"
+
+#: templates/backups.html:94 templates/backups.html:276
+msgid "Retention (Count)"
+msgstr "Aufbewahrung (Anzahl)"
+
+#: templates/backups.html:100 templates/backups.html:281
+msgid "Destination Type"
+msgstr "Zieltyp"
+
+#: templates/backups.html:102
+msgid "Local Directory"
+msgstr "Lokales Verzeichnis"
+
+#: templates/backups.html:103
+msgid "Remote SFTP"
+msgstr "Externes SFTP"
+
+#: templates/backups.html:104
+msgid "S3 / Object Storage"
+msgstr "S3 / Objektspeicher"
+
+#: templates/backups.html:111 templates/backups.html:291
+msgid "Target Directory"
+msgstr "Zielverzeichnis"
+
+#: templates/backups.html:120 templates/backups.html:299
+msgid "Hostname"
+msgstr "Hostname"
+
+#: templates/backups.html:124 templates/backups.html:303 templates/firewall.html:162 templates/firewall.html:245 templates/firewall.html:406 templates/settings.html:333
+msgid "Port"
+msgstr "Port"
+
+#: templates/backups.html:139 templates/backups.html:318
+msgid "Private Key Path (Optional)"
+msgstr "Pfad privater Schlüssel (Optional)"
+
+#: templates/backups.html:143 templates/backups.html:322
+msgid "Remote Path"
+msgstr "Entfernter Pfad"
+
+#: templates/backups.html:151 templates/backups.html:329
+msgid "Endpoint URL"
+msgstr "Endpoint-URL"
+
+#: templates/backups.html:156 templates/backups.html:334
+msgid "Bucket Name"
+msgstr "Bucket-Name"
+
+#: templates/backups.html:160 templates/backups.html:338
+msgid "Region"
+msgstr "Region"
+
+#: templates/backups.html:166 templates/backups.html:344
+msgid "Access Key"
+msgstr "Zugriffsschlüssel"
+
+#: templates/backups.html:170 templates/backups.html:348
+msgid "Secret Key"
+msgstr "Geheimer Schlüssel"
+
+#: templates/backups.html:180 templates/backups.html:360
+msgid "Enable MySQL Backup"
+msgstr "MySQL-Sicherung aktivieren"
+
+#: templates/backups.html:184 templates/backups.html:364
+msgid "Database Selection Mode"
+msgstr "Datenbank-Auswahlmodus"
+
+#: templates/backups.html:193 templates/backups.html:373 templates/databases.html:236 templates/databases.html:349
+msgid "Database Name"
+msgstr "Datenbankname"
+
+#: templates/backups.html:199 templates/backups.html:380
+msgid "Databases (comma-separated)"
+msgstr "Datenbanken (kommagetrennt)"
+
+#: templates/backups.html:207
+msgid "Create Job"
+msgstr "Auftrag erstellen"
+
+#: templates/backups.html:246
+msgid "Edit Backup Job"
+msgstr "Sicherungsauftrag bearbeiten"
+
+#: templates/backups.html:388 templates/cron.html:91 templates/databases.html:253 templates/databases.html:307 templates/firewall.html:443 templates/security_bans.html:240 templates/settings.html:376
+msgid "Save Changes"
+msgstr "Änderungen speichern"
+
+#: templates/banned.html:6 templates/banned.html:45 templates/login.html:25
+msgid "Access Denied"
+msgstr "Zugriff verweigert"
+
+#: templates/banned.html:47
+msgid "Your IP address"
+msgstr "Ihre IP-Adresse"
+
+#: templates/banned.html:47
+msgid "has been blocked from accessing this panel."
+msgstr "wurde für den Zugriff auf dieses Panel gesperrt."
+
+#: templates/banned.html:51
+msgid "Reason:"
+msgstr "Grund:"
+
+#: templates/banned.html:52
+msgid "Excessive failed login attempts"
+msgstr "Zu viele fehlgeschlagene Anmeldeversuche"
+
+#: templates/banned.html:57
+msgid "Duration:"
+msgstr "Dauer:"
+
+#: templates/banned.html:57 templates/security.html:374 templates/security_bans.html:100 templates/security_events.html:234 templates/security_events.html:328 templates/security_events.html:555
+msgid "Permanent"
+msgstr "Dauerhaft"
+
+#: templates/banned.html:59
+msgid "Expires:"
+msgstr "Ablauf:"
+
+#: templates/banned.html:60 templates/security.html:377 templates/security_bans.html:103
+msgid "left"
+msgstr "verbleibend"
+
+#: templates/banned.html:65
+msgid "Security by"
+msgstr "Sicherheit von"
+
+#: templates/cron.html:2 templates/layout.html:329
+msgid "Cron Jobs"
+msgstr "Cron-Jobs"
+
+#: templates/cron.html:6
+msgid "Scheduled Cron Jobs"
+msgstr "Geplante Cron-Jobs"
+
+#: templates/cron.html:14
+msgid "Next Run"
+msgstr "Nächste Ausführung"
+
+#: templates/cron.html:27
+msgid "Paused"
+msgstr "Pausiert"
+
+#: templates/cron.html:48
+msgid "No cron jobs found."
+msgstr "Keine Cron-Jobs gefunden."
+
+#: templates/cron.html:62
+msgid "Edit Cron Job"
+msgstr "Cron-Job bearbeiten"
+
+#: templates/cron.html:75
+msgid "Interval Value"
+msgstr "Intervallwert"
+
+#: templates/cron.html:79
+msgid "Interval Unit"
+msgstr "Intervalleinheit"
+
+#: templates/cron.html:81
+msgid "Seconds"
+msgstr "Sekunden"
+
+#: templates/cron.html:82
+msgid "Minutes"
+msgstr "Minuten"
+
+#: templates/cron.html:83
+msgid "Hours"
+msgstr "Stunden"
+
+#: templates/cron.html:84
+msgid "Days"
+msgstr "Tage"
+
+#: templates/cron.html:85
+msgid "Weeks"
+msgstr "Wochen"
+
+#: templates/dashboard.html:2 templates/layout.html:285
+msgid "Dashboard"
+msgstr "Übersicht"
+
+#: templates/dashboard.html:12
+msgid "Over-Reselling Enabled"
+msgstr "Over-Reselling aktiviert"
+
+#: templates/dashboard.html:15 templates/users.html:479
+msgid "Nginx Config Edit"
+msgstr "Nginx-Konfiguration bearbeiten"
+
+#: templates/dashboard.html:21
+msgid "Strict pool allocation active (sum of sub-account + host allocations cannot exceed your maximums)."
+msgstr "Strikte Pool-Zuweisung aktiv (Summe aus Unterkonten und Hosts darf Ihre Limits nicht überschreiten)."
+
+#: templates/dashboard.html:27
+msgid "Accounts"
+msgstr "Konten"
+
+#: templates/dashboard.html:29
+msgid "Virtual Hosts & Apps"
+msgstr "Virtuelle Hosts & Apps"
+
+#: templates/dashboard.html:30 templates/databases.html:2 templates/databases.html:69 templates/layout.html:305
+msgid "Databases"
+msgstr "Datenbanken"
+
+#: templates/dashboard.html:39
+msgid "Disk Space"
+msgstr "Speicherplatz"
+
+#: templates/dashboard.html:46
+msgid "Allocated pool:"
+msgstr "Zugewiesener Pool:"
+
+#: templates/dashboard.html:59 templates/hosts.html:2 templates/hosts.html:15 templates/layout.html:298
+msgid "Virtual Hosts"
+msgstr "Virtuelle Hosts"
+
+#: templates/dashboard.html:64
+msgid "Allocated slots:"
+msgstr "Zugewiesene Slots:"
+
+#: templates/dashboard.html:71
+msgid "MySQL Databases"
+msgstr "MySQL-Datenbanken"
+
+#: templates/dashboard.html:77 templates/databases.html:58
+msgid "DB Users:"
+msgstr "DB-Benutzer:"
+
+#: templates/dashboard.html:85
+msgid "Sub-Accounts"
+msgstr "Unterkonten"
+
+#: templates/dashboard.html:90
+msgid "Traffic used:"
+msgstr "Genutzter Traffic:"
+
+#: templates/dashboard.html:93
+msgid "Monthly Traffic"
+msgstr "Monatlicher Traffic"
+
+#: templates/dashboard.html:98
+msgid "Active hosting plan"
+msgstr "Aktiver Hosting-Tarif"
+
+#: templates/dashboard.html:106
+msgid "Your Managed Hosts"
+msgstr "Ihre verwalteten Hosts"
+
+#: templates/dashboard.html:107
+msgid "View All"
+msgstr "Alle anzeigen"
+
+#: templates/dashboard.html:113 templates/logs.html:22
+msgid "Domain"
+msgstr "Domain"
+
+#: templates/dashboard.html:114
+msgid "Runtime"
+msgstr "Laufzeit"
+
+#: templates/dashboard.html:124
+msgid "SSL Active"
+msgstr "SSL aktiv"
+
+#: templates/dashboard.html:125
+msgid "Suspended"
+msgstr "Gesperrt"
+
+#: templates/dashboard.html:128
+msgid "No virtual hosts yet. Create your first site from Virtual Hosts."
+msgstr "Noch keine virtuellen Hosts. Erstellen Sie Ihre erste Website unter Virtuelle Hosts."
+
+#: templates/dashboard.html:140
+msgid "CPU Load"
+msgstr "CPU-Auslastung"
+
+#: templates/dashboard.html:145
+msgid "Avg"
+msgstr "Ø"
+
+#: templates/dashboard.html:157
+msgid "RAM Usage"
+msgstr "RAM-Nutzung"
+
+#: templates/dashboard.html:174
+msgid "Storage"
+msgstr "Speicher"
+
+#: templates/dashboard.html:193
+msgid "Network Traffic"
+msgstr "Netzwerkverkehr"
+
+#: templates/dashboard.html:210
+msgid "Live Downlink"
+msgstr "Live-Download"
+
+#: templates/dashboard.html:224
+msgid "Live Uplink"
+msgstr "Live-Upload"
+
+#: templates/dashboard.html:234
+msgid "Incoming"
+msgstr "Eingehend"
+
+#: templates/dashboard.html:240
+msgid "Outgoing"
+msgstr "Ausgehend"
+
+#: templates/dashboard.html:255
+msgid "Official Communications"
+msgstr "Offizielle Mitteilungen"
+
+#: templates/dashboard.html:256
+msgid "Refresh feed"
+msgstr "Feed aktualisieren"
+
+#: templates/dashboard.html:263
+msgid "Loading communications..."
+msgstr "Mitteilungen werden geladen..."
+
+#: templates/dashboard.html:274
+msgid "Recent Alerts"
+msgstr "Aktuelle Warnungen"
+
+#: templates/dashboard.html:275
+msgid "View all"
+msgstr "Alle ansehen"
+
+#: templates/dashboard.html:288
+msgid "No recent alerts."
+msgstr "Keine aktuellen Warnungen."
+
+#: templates/dashboard.html:299
+msgid "System Information"
+msgstr "Systeminformationen"
+
+#: templates/dashboard.html:303
+msgid "OS Distribution"
+msgstr "Betriebssystem"
+
+#: templates/dashboard.html:307
+msgid "Load Average"
+msgstr "Durchschnittslast"
+
+#: templates/dashboard.html:317
+msgid "RAID Status"
+msgstr "RAID-Status"
+
+#: templates/dashboard.html:325
+msgid "Web Server"
+msgstr "Webserver"
+
+#: templates/dashboard.html:351
+msgid "No official communications available."
+msgstr "Keine offiziellen Mitteilungen verfügbar."
+
+#: templates/databases.html:8
+msgid "MySQL/MariaDB Not Active"
+msgstr "MySQL/MariaDB nicht aktiv"
+
+#: templates/databases.html:9
+msgid "Local MySQL/MariaDB is not enabled on this server yet. Contact your administrator to activate it — you can still use an External MySQL Server when installing applications from Virtual Hosts."
+msgstr "Lokales MySQL/MariaDB ist auf diesem Server noch nicht aktiviert. Kontaktieren Sie Ihren Administrator — Sie können beim Installieren von Apps weiterhin einen externen MySQL-Server nutzen."
+
+#: templates/databases.html:13
+msgid "MySQL/MariaDB Not Configured"
+msgstr "MySQL/MariaDB nicht konfiguriert"
+
+#: templates/databases.html:14
+msgid "Limristem Web cannot connect to the database server. Error:"
+msgstr "Limristem Web kann keine Verbindung zum Datenbankserver herstellen. Fehler:"
+
+#: templates/databases.html:20
+msgid "Install MariaDB Server"
+msgstr "MariaDB-Server installieren"
+
+#: templates/databases.html:22
+msgid "If MariaDB is not installed on this server, Limristem Web can install and secure it for you."
+msgstr "Wenn MariaDB nicht installiert ist, kann Limristem Web es für Sie installieren und absichern."
+
+#: templates/databases.html:24
+msgid "Install MariaDB & Secure"
+msgstr "MariaDB installieren & absichern"
+
+#: templates/databases.html:31
+msgid "Connect Existing Server"
+msgstr "Vorhandenen Server verbinden"
+
+#: templates/databases.html:33
+msgid "If MariaDB is already running (localhost), provide the root password to connect."
+msgstr "Wenn MariaDB bereits lokal läuft (localhost), geben Sie das Root-Passwort ein."
+
+#: templates/databases.html:37
+msgid "Root Password"
+msgstr "Root-Passwort"
+
+#: templates/databases.html:40
+msgid "Save Configuration"
+msgstr "Konfiguration speichern"
+
+#: templates/databases.html:54
+msgid "Isolated MySQL Workspace:"
+msgstr "Isolierter MySQL-Bereich:"
+
+#: templates/databases.html:54
+msgid "You can manage only your own databases and users (prefix"
+msgstr "Sie können nur Ihre eigenen Datenbanken und Benutzer verwalten (Präfix"
+
+#: templates/databases.html:57
+msgid "Databases:"
+msgstr "Datenbanken:"
+
+#: templates/databases.html:71
+msgid "New DB"
+msgstr "Neue DB"
+
+#: templates/databases.html:107
+msgid "Edit Database"
+msgstr "Datenbank bearbeiten"
+
+#: templates/databases.html:115
+msgid "Delete Database"
+msgstr "Datenbank löschen"
+
+#: templates/databases.html:123
+msgid "No databases found."
+msgstr "Keine Datenbanken gefunden."
+
+#: templates/databases.html:133
+msgid "Database Users"
+msgstr "Datenbankbenutzer"
+
+#: templates/databases.html:135
+msgid "New User"
+msgstr "Neuer Benutzer"
+
+#: templates/databases.html:163
+msgid "No database privileges assigned"
+msgstr "Keine Datenbankrechte zugewiesen"
+
+#: templates/databases.html:168
+msgid "Edit User"
+msgstr "Benutzer bearbeiten"
+
+#: templates/databases.html:176
+msgid "Delete User"
+msgstr "Benutzer löschen"
+
+#: templates/databases.html:184
+msgid "No users found."
+msgstr "Keine Benutzer gefunden."
+
+#: templates/databases.html:194
+msgid "Manage Privileges"
+msgstr "Berechtigungen verwalten"
+
+#: templates/databases.html:199
+msgid "Database"
+msgstr "Datenbank"
+
+#: templates/databases.html:207 templates/settings.html:337
+msgid "User"
+msgstr "Benutzer"
+
+#: templates/databases.html:215
+msgid "Grant All"
+msgstr "Alle gewähren"
+
+#: templates/databases.html:216
+msgid "Revoke All"
+msgstr "Alle entziehen"
+
+#: templates/databases.html:241 templates/databases.html:361
+msgid "Collation"
+msgstr "Kollation"
+
+#: templates/databases.html:284 templates/databases.html:412
+msgid "Host"
+msgstr "Host"
+
+#: templates/databases.html:289 templates/profile.html:152
+msgid "New Password"
+msgstr "Neues Passwort"
+
+#: templates/databases.html:290
+msgid "Leave blank to keep current password (min 10 chars, letters + numbers)"
+msgstr "Leer lassen, um aktuelles Passwort zu behalten (mind. 10 Zeichen, Buchstaben + Zahlen)"
+
+#: templates/databases.html:293
+msgid "Database Access (ALL PRIVILEGES)"
+msgstr "Datenbankzugriff (ALL PRIVILEGES)"
+
+#: templates/databases.html:301
+msgid "No databases available."
+msgstr "Keine Datenbanken verfügbar."
+
+#: templates/databases.html:329
+msgid "Create Database"
+msgstr "Datenbank erstellen"
+
+#: templates/databases.html:337 templates/databases.html:388
+msgid "Owner Account"
+msgstr "Eigentümerkonto"
+
+#: templates/databases.html:380
+msgid "Create User"
+msgstr "Benutzer erstellen"
+
+#: templates/databases.html:425
+msgid "Min 10 chars, letters and numbers"
+msgstr "Mind. 10 Zeichen, Buchstaben und Zahlen"
+
+#: templates/databases.html:440
+msgid "Confirm Deletion"
+msgstr "Löschen bestätigen"
+
+#: templates/databases.html:452
+msgid "Confirm Delete"
+msgstr "Löschen bestätigen"
+
+#: templates/databases.html:464 templates/extensions.html:44 templates/php.html:48
+msgid "Installation Console"
+msgstr "Installationskonsole"
+
+#: templates/databases.html:471 templates/extensions.html:51 templates/php.html:55 templates/settings.html:394
+msgid "Processing..."
+msgstr "Wird verarbeitet..."
+
+#: templates/databases.html:472 templates/extensions.html:52 templates/php.html:56 templates/security_events.html:502 templates/settings.html:395
+msgid "Close"
+msgstr "Schließen"
+
+#: templates/extensions.html:2 templates/php.html:13
+msgid "Manage Extensions"
+msgstr "Erweiterungen verwalten"
+
+#: templates/extensions.html:4
+msgid "Manage Extensions for PHP"
+msgstr "Erweiterungen für PHP verwalten"
+
+#: templates/extensions.html:8
+msgid "Common Extensions"
+msgstr "Häufige Erweiterungen"
+
+#: templates/extensions.html:14 templates/extensions.html:28 templates/php.html:35
+msgid "Install"
+msgstr "Installieren"
+
+#: templates/extensions.html:23
+msgid "Custom Extension"
+msgstr "Benutzerdefinierte Erweiterung"
+
+#: templates/extensions.html:27
+msgid "e.g. imagick"
+msgstr "z. B. imagick"
+
+#: templates/extensions.html:36
+msgid "Back to PHP Manager"
+msgstr "Zurück zur PHP-Verwaltung"
+
+#: templates/extensions.html:116 templates/php.html:113
+msgid "Completed Successfully"
+msgstr "Erfolgreich abgeschlossen"
+
+#: templates/extensions.html:118 templates/php.html:115
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: templates/firewall.html:2 templates/layout.html:349 templates/security.html:100
+msgid "Firewall"
+msgstr "Firewall"
+
+#: templates/firewall.html:15
+msgid "Inactive"
+msgstr "Inaktiv"
+
+#: templates/firewall.html:18
+msgid "Default policy"
+msgstr "Standardrichtlinie"
+
+#: templates/firewall.html:18 templates/firewall.html:148 templates/firewall.html:381
+msgid "In"
+msgstr "Eingehend"
+
+#: templates/firewall.html:18 templates/firewall.html:149 templates/firewall.html:382
+msgid "Out"
+msgstr "Ausgehend"
+
+#: templates/firewall.html:19
+msgid "Logging"
+msgstr "Protokollierung"
+
+#: templates/firewall.html:20
+msgid "Protected ports"
+msgstr "Geschützte Ports"
+
+#: templates/firewall.html:26
+msgid "UFW not installed"
+msgstr "UFW nicht installiert"
+
+#: templates/firewall.html:27
+msgid "Install UFW to manage firewall rules from the panel and REST API."
+msgstr "Installieren Sie UFW, um Firewall-Regeln über das Panel und die REST-API zu verwalten."
+
+#: templates/firewall.html:30
+msgid "Install UFW"
+msgstr "UFW installieren"
+
+#: templates/firewall.html:33
+msgid "Contact a superadmin to install UFW."
+msgstr "Wenden Sie sich an einen Superadmin, um UFW zu installieren."
+
+#: templates/firewall.html:48
+msgid "Enable UFW"
+msgstr "UFW aktivieren"
+
+#: templates/firewall.html:54 templates/firewall.html:535
+msgid "Disable"
+msgstr "Deaktivieren"
+
+#: templates/firewall.html:61
+msgid "Bootstrap base rules"
+msgstr "Basisregeln anlegen"
+
+#: templates/firewall.html:66 templates/firewall.html:230
+msgid "Import Live Rules"
+msgstr "Live-Regeln importieren"
+
+#: templates/firewall.html:81
+msgid "Default Incoming"
+msgstr "Standard eingehend"
+
+#: templates/firewall.html:89
+msgid "Default Outgoing"
+msgstr "Standard ausgehend"
+
+#: templates/firewall.html:104
+msgid "UFW Logging Level"
+msgstr "UFW-Protokollstufe"
+
+#: templates/firewall.html:120
+msgid "Backend:"
+msgstr "Backend:"
+
+#: templates/firewall.html:120
+msgid "IPv4 and IPv6 sources supported."
+msgstr "IPv4- und IPv6-Quellen werden unterstützt."
+
+#: templates/firewall.html:121
+msgid "REST:"
+msgstr "REST:"
+
+#: templates/firewall.html:121
+msgid "CLI:"
+msgstr "CLI:"
+
+#: templates/firewall.html:131
+msgid "Add rule"
+msgstr "Regel hinzufügen"
+
+#: templates/firewall.html:146 templates/firewall.html:243 templates/firewall.html:379
+msgid "Direction"
+msgstr "Richtung"
+
+#: templates/firewall.html:153 templates/firewall.html:386
+msgid "Protocol"
+msgstr "Protokoll"
+
+#: templates/firewall.html:163 templates/firewall.html:407 templates/firewall.html:676
+msgid "any"
+msgstr "beliebig"
+
+#: templates/firewall.html:166 templates/firewall.html:410 templates/firewall.html:696
+msgid "Empty = all ports. Range uses colon (e.g. 8000:8100)."
+msgstr "Leer = alle Ports. Bereich mit Doppelpunkt (z. B. 8000:8100)."
+
+#: templates/firewall.html:169 templates/firewall.html:394
+msgid "Priority"
+msgstr "Priorität"
+
+#: templates/firewall.html:170 templates/firewall.html:395
+msgid "auto (append)"
+msgstr "auto (anhängen)"
+
+#: templates/firewall.html:171
+msgid "Insert at UFW position N (1–9999)."
+msgstr "An UFW-Position N einfügen (1–9999)."
+
+#: templates/firewall.html:177 templates/firewall.html:398
+msgid "IP Version"
+msgstr "IP-Version"
+
+#: templates/firewall.html:179
+msgid "IPv4 + IPv6"
+msgstr "IPv4 + IPv6"
+
+#: templates/firewall.html:186 templates/firewall.html:418 templates/firewall.html:667
+msgid "Source (IPv4 / IPv6 / CIDR)"
+msgstr "Quelle (IPv4 / IPv6 / CIDR)"
+
+#: templates/firewall.html:192 templates/firewall.html:424
+msgid "Masks:"
+msgstr "Masken:"
+
+#: templates/firewall.html:195 templates/firewall.html:198 templates/firewall.html:427 templates/firewall.html:430
+msgid "My IP"
+msgstr "Meine IP"
+
+#: templates/firewall.html:208 templates/firewall.html:247 templates/firewall.html:413
+msgid "Comment"
+msgstr "Kommentar"
+
+#: templates/firewall.html:209 templates/security.html:592 templates/security_bans.html:280
+msgid "optional"
+msgstr "optional"
+
+#: templates/firewall.html:213
+msgid "Add Rule"
+msgstr "Regel hinzufügen"
+
+#: templates/firewall.html:225
+msgid "Firewall Rules"
+msgstr "Firewall-Regeln"
+
+#: templates/firewall.html:241 templates/security.html:226
+msgid "Enabled"
+msgstr "Aktiviert"
+
+#: templates/firewall.html:244
+msgid "Proto"
+msgstr "Proto"
+
+#: templates/firewall.html:246
+msgid "Source / Destination"
+msgstr "Quelle / Ziel"
+
+#: templates/firewall.html:268
+msgid "Toggle Rule"
+msgstr "Regel umschalten"
+
+#: templates/firewall.html:271
+msgid "On"
+msgstr "Ein"
+
+#: templates/firewall.html:271
+msgid "Off"
+msgstr "Aus"
+
+#: templates/firewall.html:274
+msgid "Live"
+msgstr "Live"
+
+#: templates/firewall.html:288
+msgid "Protected port"
+msgstr "Geschützter Port"
+
+#: templates/firewall.html:307
+msgid "Not in UFW"
+msgstr "Nicht in UFW"
+
+#: templates/firewall.html:315 templates/firewall.html:335
+msgid "Edit Rule"
+msgstr "Regel bearbeiten"
+
+#: templates/firewall.html:322 templates/firewall.html:342
+msgid "Delete Rule"
+msgstr "Regel löschen"
+
+#: templates/firewall.html:350
+msgid "No firewall rules configured yet."
+msgstr "Noch keine Firewall-Regeln konfiguriert."
+
+#: templates/firewall.html:362
+msgid "Edit Firewall Rule"
+msgstr "Firewall-Regel bearbeiten"
+
+#: templates/firewall.html:455
+msgid "Delete Firewall Rule"
+msgstr "Firewall-Regel löschen"
+
+#: templates/firewall.html:459
+msgid "Delete this rule from UFW and the panel?"
+msgstr "Diese Regel aus UFW und dem Panel löschen?"
+
+#: templates/firewall.html:462 templates/firewall.html:485
+msgid "This rule protects an SSH or panel port. Deleting it may lock you out."
+msgstr "Diese Regel schützt einen SSH- oder Panel-Port. Das Löschen kann Sie aussperren."
+
+#: templates/firewall.html:478
+msgid "Delete Live Rule"
+msgstr "Live-Regel löschen"
+
+#: templates/firewall.html:482
+msgid "Remove this rule directly from live UFW?"
+msgstr "Diese Regel direkt aus dem aktiven UFW entfernen?"
+
+#: templates/firewall.html:501
+msgid "Anti-Lockout Confirmation"
+msgstr "Aussperrschutz-Bestätigung"
+
+#: templates/firewall.html:509
+msgid "I understand the lockout risk and want to proceed anyway."
+msgstr "Ich verstehe das Risiko des Aussperrens und möchte dennoch fortfahren."
+
+#: templates/firewall.html:515
+msgid "Override & Proceed"
+msgstr "Überschreiben & fortfahren"
+
+#: templates/firewall.html:527
+msgid "Disable Firewall"
+msgstr "Firewall deaktivieren"
+
+#: templates/firewall.html:531
+msgid "Disable the firewall? This exposes all services."
+msgstr "Firewall deaktivieren? Dadurch sind alle Dienste erreichbar."
+
+#: templates/firewall.html:546
+msgid "Installing UFW"
+msgstr "UFW wird installiert"
+
+#: templates/firewall.html:553
+msgid "Reload Page"
+msgstr "Seite neu laden"
+
+#: templates/firewall.html:668
+msgid "Destination (IPv4 / IPv6 / CIDR)"
+msgstr "Ziel (IPv4 / IPv6 / CIDR)"
+
+#: templates/firewall.html:669
+msgid "Matches all IPv4 and IPv6 addresses."
+msgstr "Gilt für alle IPv4- und IPv6-Adressen."
+
+#: templates/firewall.html:670
+msgid "Valid IPv4 address"
+msgstr "Gültige IPv4-Adresse"
+
+#: templates/firewall.html:671
+msgid "Valid IPv4 CIDR"
+msgstr "Gültiges IPv4-CIDR"
+
+#: templates/firewall.html:672
+msgid "Valid IPv6 address"
+msgstr "Gültige IPv6-Adresse"
+
+#: templates/firewall.html:673
+msgid "Valid IPv6 CIDR"
+msgstr "Gültiges IPv6-CIDR"
+
+#: templates/firewall.html:674
+msgid "Normalized:"
+msgstr "Normalisiert:"
+
+#: templates/firewall.html:675
+msgid "Invalid"
+msgstr "Ungültig"
+
+#: templates/firewall.html:677
+msgid "port"
+msgstr "Port"
+
+#: templates/firewall.html:678
+msgid "range"
+msgstr "Bereich"
+
+#: templates/firewall.html:679
+msgid "Enter an IPv4/IPv6 address, CIDR range, or 'any'."
+msgstr "IPv4/IPv6-Adresse, CIDR-Bereich oder 'any' eingeben."
+
+#: templates/firewall.html:680
+msgid "Enter a single IP address or CIDR (or 'any'), without spaces or commas."
+msgstr "Eine einzelne IP oder CIDR (oder 'any') ohne Leerzeichen oder Kommas eingeben."
+
+#: templates/firewall.html:681
+msgid "Remove brackets — enter only the IPv6 address or CIDR."
+msgstr "Klammern entfernen — nur IPv6-Adresse oder CIDR eingeben."
+
+#: templates/firewall.html:682
+msgid "Too many '/' characters — use a single CIDR prefix."
+msgstr "Zu viele '/'-Zeichen — nur ein CIDR-Präfix verwenden."
+
+#: templates/firewall.html:683
+msgid "Missing IP address before '/mask'."
+msgstr "IP-Adresse vor '/Maske' fehlt."
+
+#: templates/firewall.html:684
+msgid "CIDR mask after '/' must be a number (IPv4: 0-32, IPv6: 0-128)."
+msgstr "CIDR-Maske nach '/' muss eine Zahl sein (IPv4: 0-32, IPv6: 0-128)."
+
+#: templates/firewall.html:685
+msgid "IPv4 mask must be between /0 and /32."
+msgstr "IPv4-Maske muss zwischen /0 und /32 liegen."
+
+#: templates/firewall.html:686
+msgid "IPv6 mask must be between /0 and /128."
+msgstr "IPv6-Maske muss zwischen /0 und /128 liegen."
+
+#: templates/firewall.html:687
+msgid "IPv4 requires exactly 4 octets (e.g. 203.0.113.10)."
+msgstr "IPv4 erfordert genau 4 Oktette (z. B. 203.0.113.10)."
+
+#: templates/firewall.html:688
+msgid "IPv4 octets must be numbers from 0 to 255."
+msgstr "IPv4-Oktette müssen Zahlen von 0 bis 255 sein."
+
+#: templates/firewall.html:689
+msgid "Remove leading zeros from IPv4 octets."
+msgstr "Führende Nullen aus IPv4-Oktetten entfernen."
+
+#: templates/firewall.html:690
+msgid "Each IPv4 octet must be between 0 and 255."
+msgstr "Jedes IPv4-Oktett muss zwischen 0 und 255 liegen."
+
+#: templates/firewall.html:691
+msgid "Remove ':port' here — enter the port in the Port field."
+msgstr "':Port' hier entfernen — Port im Feld Port eingeben."
+
+#: templates/firewall.html:692
+msgid "IPv6 can contain '::' only once."
+msgstr "IPv6 darf '::' nur einmal enthalten."
+
+#: templates/firewall.html:693
+msgid "Invalid IPv6 address (e.g. 2001:db8::1 or 2001:db8::/32)."
+msgstr "Ungültige IPv6-Adresse (z. B. 2001:db8::1 oder 2001:db8::/32)."
+
+#: templates/firewall.html:694
+msgid "Use ':' for port ranges (e.g. 8000:8100)."
+msgstr "':' für Portbereiche verwenden (z. B. 8000:8100)."
+
+#: templates/firewall.html:695
+msgid "Enter a port (1-65535) or range (start:end), or leave empty for any."
+msgstr "Port (1-65535) oder Bereich (Start:Ende) eingeben, oder leer für alle."
+
+#: templates/firewall.html:697
+msgid "IPv4 + IPv6 can only be used with 'any'. Select IPv4 or IPv6 for a specific address."
+msgstr "IPv4 + IPv6 kann nur mit 'any' verwendet werden. Wählen Sie IPv4 oder IPv6 für eine bestimmte Adresse."
+
+#: templates/firewall.html:698
+msgid "IP version is set to IPv4 — enter an IPv4 address/CIDR or switch to IPv6."
+msgstr "IP-Version ist IPv4 — geben Sie eine IPv4-Adresse/CIDR ein oder wechseln Sie zu IPv6."
+
+#: templates/firewall.html:699
+msgid "IP version is set to IPv6 — enter an IPv6 address/CIDR or switch to IPv4."
+msgstr "IP-Version ist IPv6 — geben Sie eine IPv6-Adresse/CIDR ein oder wechseln Sie zu IPv4."
+
+#: templates/firewall.html:700
+msgid "Matches all IPv4 addresses (0.0.0.0/0)."
+msgstr "Gilt für alle IPv4-Adressen (0.0.0.0/0)."
+
+#: templates/firewall.html:701
+msgid "Matches all IPv6 addresses (::/0)."
+msgstr "Gilt für alle IPv6-Adressen (::/0)."
+
+#: templates/firewall.html:702
+msgid "Creates two separate rules: IPv4 (0.0.0.0/0) and IPv6 (::/0)."
+msgstr "Erstellt zwei getrennte Regeln: IPv4 (0.0.0.0/0) und IPv6 (::/0)."
+
+#: templates/hosts.html:11 templates/layout.html:291 templates/users.html:2
+msgid "Accounts & Resellers"
+msgstr "Konten & Reseller"
+
+#: templates/hosts.html:22
+msgid "Managed Sites"
+msgstr "Verwaltete Websites"
+
+#: templates/hosts.html:25
+msgid "Create Host"
+msgstr "Host erstellen"
+
+#: templates/hosts.html:42 templates/layout.html:864
+msgid "Default"
+msgstr "Standard"
+
+#: templates/hosts.html:56
+msgid "No SSL"
+msgstr "Kein SSL"
+
+#: templates/hosts.html:76
+msgid "Install Software / CMS"
+msgstr "Software / CMS installieren"
+
+#: templates/hosts.html:77
+msgid "Install App"
+msgstr "App installieren"
+
+#: templates/hosts.html:80
+msgid "Edit Config"
+msgstr "Konfig. bearbeiten"
+
+#: templates/hosts.html:80
+msgid "Manage"
+msgstr "Verwalten"
+
+#: templates/hosts.html:82
+msgid "Are you sure you want to delete this virtual host? This cannot be undone."
+msgstr "Möchten Sie diesen virtuellen Host wirklich löschen? Dies kann nicht rückgängig gemacht werden."
+
+#: templates/hosts.html:83
+msgid "Delete Virtual Host"
+msgstr "Virtuellen Host löschen"
+
+#: templates/hosts.html:97 templates/users.html:103
+msgid "SUSPENDED"
+msgstr "GESPERRT"
+
+#: templates/hosts.html:102 templates/users.html:192
+msgid "Unsuspend"
+msgstr "Entsperren"
+
+#: templates/hosts.html:106
+msgid "ACTIVE"
+msgstr "AKTIV"
+
+#: templates/hosts.html:111 templates/users.html:201
+msgid "Suspend"
+msgstr "Sperren"
+
+#: templates/hosts.html:118
+msgid "Refresh Config"
+msgstr "Konfig. aktualisieren"
+
+#: templates/hosts.html:124 templates/users.html:11 templates/users.html:143 templates/users.html:277
+msgid "Traffic"
+msgstr "Traffic"
+
+#: templates/hosts.html:126 templates/layout.html:462 templates/users.html:10 templates/users.html:276
+msgid "Disk"
+msgstr "Festplatte"
+
+#: templates/hosts.html:135
+msgid "No hosts found. Create one to get started."
+msgstr "Keine Hosts gefunden. Erstellen Sie einen, um zu starten."
+
+#: templates/hosts.html:147
+msgid "New Virtual Host"
+msgstr "Neuer virtueller Host"
+
+#: templates/hosts.html:156
+msgid "Domain Name"
+msgstr "Domainname"
+
+#: templates/hosts.html:160 templates/logs.html:32
+msgid "PHP Version"
+msgstr "PHP-Version"
+
+#: templates/hosts.html:170
+msgid "Host Type"
+msgstr "Host-Typ"
+
+#: templates/hosts.html:172
+msgid "PHP Application"
+msgstr "PHP-Anwendung"
+
+#: templates/hosts.html:173
+msgid "Static HTML"
+msgstr "Statisches HTML"
+
+#: templates/hosts.html:177
+msgid "Template"
+msgstr "Vorlage"
+
+#: templates/hosts.html:252 templates/hosts.html:766
+msgid "Test MySQL Connection"
+msgstr "MySQL-Verbindung testen"
+
+#: templates/hosts.html:260
+msgid "Limits & Quotas"
+msgstr "Limits & Kontingente"
+
+#: templates/hosts.html:775
+msgid "Install Software"
+msgstr "Software installieren"
+
+#: templates/import_host.html:2
+msgid "Import Host"
+msgstr "Host importieren"
+
+#: templates/import_host.html:8
+msgid "Host Already Exists"
+msgstr "Host existiert bereits"
+
+#: templates/import_host.html:11
+msgid "The host"
+msgstr "Der Host"
+
+#: templates/import_host.html:11
+msgid "already exists on the Nginx server but is not managed by Limristem Web."
+msgstr "existiert bereits auf Nginx, wird aber nicht von Limristem Web verwaltet."
+
+#: templates/import_host.html:12
+msgid "Do you want to import it?"
+msgstr "Möchten Sie ihn importieren?"
+
+#: templates/import_host.html:15
+msgid "Detected Configuration:"
+msgstr "Erkannte Konfiguration:"
+
+#: templates/import_host.html:17
+msgid "User:"
+msgstr "Benutzer:"
+
+#: templates/import_host.html:17
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: templates/import_host.html:18
+msgid "PHP Version:"
+msgstr "PHP-Version:"
+
+#: templates/import_host.html:24
+msgid "Warning: Could not detect the system user owner from Nginx config. Import might fail or require manual user creation."
+msgstr "Warnung: Systembenutzer konnte nicht aus der Nginx-Konfiguration erkannt werden."
+
+#: templates/import_host.html:36
+msgid "Yes, Import Host"
+msgstr "Ja, Host importieren"
+
+#: templates/layout.html:291
+msgid "Users & Resellers"
+msgstr "Benutzer & Reseller"
+
+#: templates/layout.html:313
+msgid "System"
+msgstr "System"
+
+#: templates/layout.html:319
+msgid "PHP Versions"
+msgstr "PHP-Versionen"
+
+#: templates/layout.html:334
+msgid "Logs"
+msgstr "Protokolle"
+
+#: templates/layout.html:354 templates/security.html:2
+msgid "Security"
+msgstr "Sicherheit"
+
+#: templates/layout.html:364 templates/settings.html:2
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: templates/layout.html:377
+msgid "Logout"
+msgstr "Abmelden"
+
+#: templates/layout.html:403 templates/profile.html:100
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: templates/layout.html:416
+msgid "No new notifications."
+msgstr "Keine neuen Benachrichtigungen."
+
+#: templates/layout.html:419
+msgid "View All Alerts"
+msgstr "Alle Warnungen anzeigen"
+
+#: templates/layout.html:460 templates/login.html:74
+msgid "Powered by"
+msgstr "Bereitgestellt von"
+
+#: templates/layout.html:462
+msgid "unknown"
+msgstr "unbekannt"
+
+#: templates/layout.html:478 templates/layout.html:607
+msgid "Confirm Action"
+msgstr "Aktion bestätigen"
+
+#: templates/layout.html:482
+msgid "Are you sure?"
+msgstr "Sind Sie sicher?"
+
+#: templates/layout.html:485 templates/layout.html:609 templates/security_events.html:521
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: templates/layout.html:608
+msgid "Are you sure you want to proceed?"
+msgstr "Möchten Sie wirklich fortfahren?"
+
+#: templates/layout.html:845
+msgid "Accessibility Options"
+msgstr "Barrierefreiheitsoptionen"
+
+#: templates/layout.html:854
+msgid "Accessibility Menu"
+msgstr "Barrierefreiheitsmenü"
+
+#: templates/layout.html:861
+msgid "Text Size"
+msgstr "Textgröße"
+
+#: templates/layout.html:863
+msgid "Decrease"
+msgstr "Verkleinern"
+
+#: templates/layout.html:865
+msgid "Increase"
+msgstr "Vergrößern"
+
+#: templates/layout.html:871
+msgid "Color & Contrast"
+msgstr "Farbe & Kontrast"
+
+#: templates/layout.html:873
+msgid "Toggle High Contrast"
+msgstr "Hoher Kontrast"
+
+#: templates/layout.html:874
+msgid "Invert Colors"
+msgstr "Farben umkehren"
+
+#: templates/layout.html:875
+msgid "Grayscale"
+msgstr "Graustufen"
+
+#: templates/layout.html:881
+msgid "Reading Aids"
+msgstr "Lesehilfen"
+
+#: templates/layout.html:883
+msgid "Dyslexia Friendly Font"
+msgstr "Legasthenie-Schriftart"
+
+#: templates/layout.html:884
+msgid "Highlight Links"
+msgstr "Links hervorheben"
+
+#: templates/layout.html:885
+msgid "Large Cursor"
+msgstr "Großer Mauszeiger"
+
+#: templates/layout.html:886
+msgid "Reading Guide"
+msgstr "Leseführung"
+
+#: templates/layout.html:892
+msgid "Reset All Settings"
+msgstr "Alles zurücksetzen"
+
+#: templates/login.html:2
+msgid "Login"
+msgstr "Anmeldung"
+
+#: templates/login.html:28
+msgid "Attempts remaining:"
+msgstr "Verbleibende Versuche:"
+
+#: templates/login.html:40
+msgid "Two-Factor Auth"
+msgstr "Zwei-Faktor-Authentifizierung"
+
+#: templates/login.html:41
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein."
+
+#: templates/login.html:56
+msgid "Enter username"
+msgstr "Benutzername eingeben"
+
+#: templates/login.html:68
+msgid "Sign In"
+msgstr "Anmelden"
+
+#: templates/login.html:101
+msgid "Verify 2FA Code"
+msgstr "2FA-Code bestätigen"
+
+#: templates/logs.html:2
+msgid "System Logs"
+msgstr "Systemprotokolle"
+
+#: templates/logs.html:7
+msgid "Log Filter"
+msgstr "Protokollfilter"
+
+#: templates/logs.html:11
+msgid "Log Type"
+msgstr "Protokolltyp"
+
+#: templates/logs.html:13
+msgid "Select Type"
+msgstr "Typ auswählen"
+
+#: templates/logs.html:14
+msgid "Limristem Web Service"
+msgstr "Limristem Web Dienst"
+
+#: templates/logs.html:15
+msgid "System / Console"
+msgstr "System / Konsole"
+
+#: templates/logs.html:24
+msgid "Select Domain"
+msgstr "Domain auswählen"
+
+#: templates/logs.html:34
+msgid "Select Version"
+msgstr "Version auswählen"
+
+#: templates/logs.html:42
+msgid "PHP Domain"
+msgstr "PHP-Domain"
+
+#: templates/logs.html:44
+msgid "Select Target"
+msgstr "Ziel auswählen"
+
+#: templates/logs.html:49
+msgid "Log File"
+msgstr "Protokolldatei"
+
+#: templates/logs.html:65
+msgid "Select a log file..."
+msgstr "Protokolldatei auswählen..."
+
+#: templates/logs.html:69
+msgid "Select a log file from the left menu to view its contents."
+msgstr "Wählen Sie links eine Protokolldatei aus, um den Inhalt anzuzeigen."
+
+#: templates/logs.html:211
+msgid "Loading..."
+msgstr "Wird geladen..."
+
+#: templates/php.html:2 templates/php.html:4
+msgid "PHP Manager"
+msgstr "PHP-Verwaltung"
+
+#: templates/php.html:8
+msgid "Installed Versions"
+msgstr "Installierte Versionen"
+
+#: templates/php.html:16
+msgid "No PHP versions found."
+msgstr "Keine PHP-Versionen gefunden."
+
+#: templates/php.html:23
+msgid "Install New Version"
+msgstr "Neue Version installieren"
+
+#: templates/profile.html:2
+msgid "User Profile"
+msgstr "Benutzerprofil"
+
+#: templates/profile.html:22
+msgid "Two-Factor Auth (TOTP)"
+msgstr "Zwei-Faktor-Authentifizierung (TOTP)"
+
+#: templates/profile.html:26
+msgid "TOTP is currently enabled for your account."
+msgstr "TOTP ist derzeit für Ihr Konto aktiviert."
+
+#: templates/profile.html:28
+msgid "Are you sure you want to disable TOTP?"
+msgstr "Möchten Sie TOTP wirklich deaktivieren?"
+
+#: templates/profile.html:29
+msgid "Disable Two-Factor Auth"
+msgstr "2FA deaktivieren"
+
+#: templates/profile.html:33
+msgid "Current password (required to disable 2FA)"
+msgstr "Aktuelles Passwort (erforderlich zum Deaktivieren von 2FA)"
+
+#: templates/profile.html:36
+msgid "Disable TOTP"
+msgstr "TOTP deaktivieren"
+
+#: templates/profile.html:39
+msgid "Enhance your account security by enabling Two-Factor Authentication."
+msgstr "Erhöhen Sie die Kontosicherheit durch Aktivierung der Zwei-Faktor-Authentifizierung."
+
+#: templates/profile.html:40
+msgid "Enable TOTP"
+msgstr "TOTP aktivieren"
+
+#: templates/profile.html:48
+msgid "Profile Settings"
+msgstr "Profileinstellungen"
+
+#: templates/profile.html:55
+msgid "General Information"
+msgstr "Allgemeine Informationen"
+
+#: templates/profile.html:67
+msgid "Email Address"
+msgstr "E-Mail-Adresse"
+
+#: templates/profile.html:71
+msgid "Preferences"
+msgstr "Einstellungen"
+
+#: templates/profile.html:74
+msgid "Language"
+msgstr "Sprache"
+
+#: templates/profile.html:84
+msgid "Timezone"
+msgstr "Zeitzone"
+
+#: templates/profile.html:103
+msgid "Send email on successful login"
+msgstr "E-Mail bei erfolgreicher Anmeldung senden"
+
+#: templates/profile.html:107
+msgid "Send email on failed login attempts"
+msgstr "E-Mail bei fehlgeschlagenen Anmeldeversuchen senden"
+
+#: templates/profile.html:111
+msgid "Send alert/email when an update is available"
+msgstr "Warnung/E-Mail bei verfügbarem Update senden"
+
+#: templates/profile.html:115
+msgid "Send alert/email when an update is successfully installed"
+msgstr "Warnung/E-Mail nach installiertem Update senden"
+
+#: templates/profile.html:120
+msgid "Save General Settings"
+msgstr "Allgemeine Einstellungen speichern"
+
+#: templates/profile.html:128
+msgid "Profile Avatar"
+msgstr "Profilbild"
+
+#: templates/profile.html:131
+msgid "Upload Avatar (Max 1MB)"
+msgstr "Profilbild hochladen (Max. 1 MB)"
+
+#: templates/profile.html:135
+msgid "Update Avatar"
+msgstr "Profilbild aktualisieren"
+
+#: templates/profile.html:136
+msgid "Remove Avatar"
+msgstr "Profilbild entfernen"
+
+#: templates/profile.html:145 templates/profile.html:162
+msgid "Change Password"
+msgstr "Passwort ändern"
+
+#: templates/profile.html:147
+msgid "Current Password"
+msgstr "Aktuelles Passwort"
+
+#: templates/profile.html:156
+msgid "Confirm New Password"
+msgstr "Neues Passwort bestätigen"
+
+#: templates/profile.html:180
+msgid "Setup Two-Factor Auth"
+msgstr "Zwei-Faktor-Auth einrichten"
+
+#: templates/profile.html:184
+msgid "Scan this QR code with an authenticator app (e.g. Google Authenticator, Authy)."
+msgstr "Scannen Sie diesen QR-Code mit einer Authenticator-App (z. B. Google Authenticator, Authy)."
+
+#: templates/profile.html:190
+msgid "TOTP generation failed."
+msgstr "TOTP-Erstellung fehlgeschlagen."
+
+#: templates/profile.html:194
+msgid "Manual Secret Key"
+msgstr "Manueller Geheimschlüssel"
+
+#: templates/profile.html:199
+msgid "Verification Code"
+msgstr "Bestätigungscode"
+
+#: templates/profile.html:205
+msgid "Verify & Enable"
+msgstr "Prüfen & Aktivieren"
+
+#: templates/profile.html:228 templates/settings.html:520
+msgid "The file is too large. The maximum size is"
+msgstr "Die Datei ist zu groß. Die maximale Größe beträgt"
+
+#: templates/security.html:82
+msgid "Intrusion prevention rules (Fail2Ban), active IP bans, trusted whitelist, and rate limiting."
+msgstr "Einbruchschutzregeln (Fail2Ban), aktive IP-Sperren, vertrauenswürdige Whitelist und Rate-Limiting."
+
+#: templates/security.html:88 templates/security.html:339 templates/security_bans.html:26 templates/security_events.html:263 templates/security_events.html:363 templates/security_events.html:538
+msgid "Ban IP"
+msgstr "IP sperren"
+
+#: templates/security.html:94 templates/security.html:123
+msgid "Sync Base Rules"
+msgstr "Basisregeln synchronisieren"
+
+#: templates/security.html:120
+msgid "Fail2Ban is not installed on this server"
+msgstr "Fail2Ban ist auf diesem Server nicht installiert"
+
+#: templates/security.html:122
+msgid "Install it with"
+msgstr "Installieren mit"
+
+#: templates/security.html:123
+msgid "and click"
+msgstr "und klicken Sie auf"
+
+#: templates/security.html:124
+msgid "to activate SSH, Panel, REST API, and Nginx Scanner jails. Panel-level IP bans below remain available immediately."
+msgstr "um die Jails SSH, Panel, REST API und Nginx Scanner zu aktivieren. Panel-IP-Sperren bleiben sofort verfügbar."
+
+#: templates/security.html:140
+msgid "Service running"
+msgstr "Dienst läuft"
+
+#: templates/security.html:146
+msgid "Stopped"
+msgstr "Gestoppt"
+
+#: templates/security.html:147
+msgid "Click Sync Base Rules"
+msgstr "Basisregeln synchronisieren klicken"
+
+#: templates/security.html:153
+msgid "Not Installed"
+msgstr "Nicht installiert"
+
+#: templates/security.html:166
+msgid "Protection Rules"
+msgstr "Schutzregeln"
+
+#: templates/security.html:170
+msgid "Active Fail2Ban jails"
+msgstr "Aktive Fail2Ban-Jails"
+
+#: templates/security.html:183
+msgid "Banned IPs"
+msgstr "Gesperrte IPs"
+
+#: templates/security.html:196
+msgid "Rate Limiter"
+msgstr "Rate-Limiter"
+
+#: templates/security.html:198 templates/security.html:492
+msgid "In-Memory"
+msgstr "Im Speicher"
+
+#: templates/security.html:200
+msgid "Sliding window active"
+msgstr "Gleitendes Fenster aktiv"
+
+#: templates/security.html:212
+msgid "Protection Rules (Fail2Ban Jails)"
+msgstr "Schutzregeln (Fail2Ban-Jails)"
+
+#: templates/security.html:213
+msgid "active"
+msgstr "aktiv"
+
+#: templates/security.html:215
+msgid "Base rules installed automatically on every Limristem Web instance"
+msgstr "Basisregeln werden automatisch auf jeder Limristem-Web-Instanz installiert"
+
+#: templates/security.html:221
+msgid "Rule"
+msgstr "Regel"
+
+#: templates/security.html:222
+msgid "Ports"
+msgstr "Ports"
+
+#: templates/security.html:223
+msgid "Policy"
+msgstr "Richtlinie"
+
+#: templates/security.html:224
+msgid "Activity"
+msgstr "Aktivität"
+
+#: templates/security.html:263
+msgid "Edit thresholds"
+msgstr "Schwellwerte bearbeiten"
+
+#: templates/security.html:269
+msgid "Host-defined"
+msgstr "Host-definiert"
+
+#: templates/security.html:276
+msgid "View reports (including IPs later banned)"
+msgstr "Meldungen anzeigen (inkl. später gesperrter IPs)"
+
+#: templates/security.html:281
+msgid "View bans only"
+msgstr "Nur Sperrungen anzeigen"
+
+#: templates/security.html:288
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+#: templates/security.html:294
+msgid "Pending Sync"
+msgstr "Synchronisation ausstehend"
+
+#: templates/security.html:330 templates/security_bans.html:2 templates/security_bans.html:17
+msgid "Banned IP Addresses"
+msgstr "Gesperrte IP-Adressen"
+
+#: templates/security.html:335
+msgid "Manage All Bans"
+msgstr "Alle Sperren verwalten"
+
+#: templates/security.html:348 templates/security_bans.html:74 templates/security_events.html:183 templates/security_events.html:285 templates/security_events.html:438
+msgid "IP Address"
+msgstr "IP-Adresse"
+
+#: templates/security.html:349 templates/security_bans.html:75
+msgid "Source / Jail"
+msgstr "Quelle / Jail"
+
+#: templates/security.html:350 templates/security.html:591 templates/security_bans.html:76 templates/security_bans.html:279
+msgid "Reason"
+msgstr "Grund"
+
+#: templates/security.html:351 templates/security_bans.html:77 templates/security_events.html:186 templates/security_events.html:289 templates/security_events.html:552
+msgid "Duration"
+msgstr "Dauer"
+
+#: templates/security.html:352 templates/security_bans.html:78 templates/security_events.html:187 templates/security_events.html:290
+msgid "Expires / Expired"
+msgstr "Ablauf / Abgelaufen"
+
+#: templates/security.html:380 templates/security_bans.html:106 templates/users.html:100
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+#: templates/security.html:389 templates/security_bans.html:115 templates/security_events.html:247 templates/security_events.html:341 templates/security_events.html:554
+msgid "Expired"
+msgstr "Abgelaufen"
+
+#: templates/security.html:403 templates/security_bans.html:140 templates/security_events.html:258 templates/security_events.html:358 templates/security_events.html:539
+msgid "Unban"
+msgstr "Entsperren"
+
+#: templates/security.html:412
+msgid "No IP addresses are currently banned."
+msgstr "Derzeit sind keine IP-Adressen gesperrt."
+
+#: templates/security.html:421 templates/security_bans.html:158 templates/security_events.html:382
+msgid "Showing"
+msgstr "Anzeige"
+
+#: templates/security.html:421 templates/security_bans.html:158 templates/security_events.html:382
+msgid "of"
+msgstr "von"
+
+#: templates/security.html:422
+msgid "preview limited to first 6 bans."
+msgstr "Vorschau auf die ersten 6 Sperren begrenzt."
+
+#: templates/security.html:425
+msgid "Open Full Bans List & Edit Durations"
+msgstr "Vollständige Sperrliste öffnen & Dauer ändern"
+
+#: templates/security.html:435
+msgid "Trusted Whitelist (ignoreip)"
+msgstr "Vertrauenswürdige Whitelist (ignoreip)"
+
+#: templates/security.html:440
+msgid "Whitelisted IPs and CIDRs are never banned by Fail2Ban. Loopback addresses are always protected."
+msgstr "IPs und CIDRs auf der Whitelist werden niemals von Fail2Ban gesperrt. Loopback ist immer geschützt."
+
+#: templates/security.html:454
+msgid "IPs / CIDRs (space or comma separated)"
+msgstr "IPs / CIDRs (durch Leerzeichen oder Komma getrennt)"
+
+#: templates/security.html:471
+msgid "Your current IP:"
+msgstr "Ihre aktuelle IP:"
+
+#: templates/security.html:475
+msgid "Add my IP"
+msgstr "Meine IP hinzufügen"
+
+#: templates/security.html:488
+msgid "Rate Limiting & Auth Log"
+msgstr "Rate-Limiting & Auth-Protokoll"
+
+#: templates/security.html:497
+msgid "Built-in sliding-window rate limits protect panel login, REST API, and state-changing endpoints."
+msgstr "Integrierte Rate-Limits schützen Panel-Login, REST-API und ändernde Endpunkte."
+
+#: templates/security.html:501
+msgid "Panel Login"
+msgstr "Panel-Anmeldung"
+
+#: templates/security.html:505
+msgid "Authenticated POST / API"
+msgstr "Authentifizierte POST / API"
+
+#: templates/security.html:509
+msgid "Sensitive Operations"
+msgstr "Sensible Vorgänge"
+
+#: templates/security.html:513
+msgid "Auth & API Event Log"
+msgstr "Auth- & API-Ereignisprotokoll"
+
+#: templates/security.html:520
+msgid "Using Redis backend via LIMRISTEM_REDIS_URL / REDIS_URL."
+msgstr "Redis-Backend über LIMRISTEM_REDIS_URL / REDIS_URL aktiv."
+
+#: templates/security.html:523
+msgid "Optional multi-worker backend:"
+msgstr "Optionales Multi-Worker-Backend:"
+
+#: templates/security.html:537 templates/security_bans.html:252 templates/security_events.html:540
+msgid "Ban IP Address"
+msgstr "IP-Adresse sperren"
+
+#: templates/security.html:546 templates/security_bans.html:258
+msgid "IP Address (IPv4 or IPv6)"
+msgstr "IP-Adresse (IPv4 oder IPv6)"
+
+#: templates/security.html:552
+msgid "Your current IP"
+msgstr "Ihre aktuelle IP"
+
+#: templates/security.html:552
+msgid "cannot be banned to prevent lockout."
+msgstr "kann nicht gesperrt werden, um Aussperrung zu verhindern."
+
+#: templates/security.html:558 templates/security_bans.html:262
+msgid "Ban Scope"
+msgstr "Sperrbereich"
+
+#: templates/security.html:561 templates/security_bans.html:265
+msgid "All Active Fail2Ban Jails + Panel DB"
+msgstr "Alle aktiven Fail2Ban-Jails + Panel-DB"
+
+#: templates/security.html:562 templates/security_bans.html:266
+msgid "All Active Fail2Ban Jails Only"
+msgstr "Nur aktive Fail2Ban-Jails"
+
+#: templates/security.html:568 templates/security.html:570 templates/security_bans.html:271
+msgid "Panel DB Only (Web Login/UI)"
+msgstr "Nur Panel-DB (Web-Login/UI)"
+
+#: templates/security.html:576
+msgid "Panel DB Ban Duration (minutes)"
+msgstr "Dauer Panel-DB-Sperre (Minuten)"
+
+#: templates/security.html:598 templates/security_bans.html:285 templates/security_events.html:542
+msgid "Confirm Ban"
+msgstr "Sperre bestätigen"
+
+#: templates/security.html:612 templates/security_bans.html:297 templates/security_events.html:541
+msgid "Unban IP Address"
+msgstr "IP-Adresse entsperren"
+
+#: templates/security.html:622
+msgid "Also clear this IP from all other Fail2Ban jails and Panel DB bans"
+msgstr "Diese IP auch aus allen anderen Fail2Ban-Jails und der Panel-DB entfernen"
+
+#: templates/security.html:629 templates/security_bans.html:305 templates/security_bans.html:409 templates/security_events.html:543
+msgid "Unban IP"
+msgstr "IP entsperren"
+
+#: templates/security.html:642
+msgid "Edit Rule Policy"
+msgstr "Regelrichtlinie bearbeiten"
+
+#: templates/security.html:650
+msgid "Rule:"
+msgstr "Regel:"
+
+#: templates/security.html:657
+msgid "Max Retries"
+msgstr "Max. Versuche"
+
+#: templates/security.html:662
+msgid "Find Time (s)"
+msgstr "Suchzeitraum (s)"
+
+#: templates/security.html:667
+msgid "Ban Time (s)"
+msgstr "Sperrdauer (s)"
+
+#: templates/security.html:676
+msgid "Save Policy"
+msgstr "Richtlinie speichern"
+
+#: templates/security_bans.html:14 templates/security_events.html:62
+msgid "Back to Security"
+msgstr "Zurück zu Sicherheit"
+
+#: templates/security_bans.html:21
+msgid "Manage all active bans, inspect reasons, adjust duration or expiry date, or unban IPs. Custom Fail2Ban expiries are enforced automatically by Limristem Web without editing Fail2Ban system files."
+msgstr "Verwalten Sie alle aktiven Sperren, prüfen Sie Gründe, ändern Sie Dauer oder Ablaufdatum oder entsperren Sie IPs. Benutzerdefinierte Fail2Ban-Ablaufzeiten werden automatisch ohne Änderung der Fail2Ban-Dateien durchgesetzt."
+
+#: templates/security_bans.html:38
+msgid "All"
+msgstr "Alle"
+
+#: templates/security_bans.html:59
+msgid "Filter IP, jail or reason..."
+msgstr "IP, Jail oder Grund filtern..."
+
+#: templates/security_bans.html:66 templates/security_events.html:172
+msgid "Apply"
+msgstr "Anwenden"
+
+#: templates/security_bans.html:121 templates/security_events.html:551
+msgid "Started"
+msgstr "Start"
+
+#: templates/security_bans.html:133
+msgid "Edit Ban"
+msgstr "Sperre bearbeiten"
+
+#: templates/security_bans.html:148
+msgid "No IP addresses match this filter."
+msgstr "Keine IP-Adresse entspricht diesem Filter."
+
+#: templates/security_bans.html:159 templates/security_events.html:383
+msgid "Page"
+msgstr "Seite"
+
+#: templates/security_bans.html:189
+msgid "Edit Ban Duration & Reason"
+msgstr "Sperrdauer & Grund bearbeiten"
+
+#: templates/security_bans.html:203
+msgid "Fail2Ban cannot edit a single active ban expiry directly. Limristem Web enforces your custom expiry or permanent ban automatically without modifying Fail2Ban system files."
+msgstr "Fail2Ban kann den Ablauf einer einzelnen aktiven Sperre nicht direkt ändern. Limristem Web erzwingt Ihre benutzerdefinierte Dauer automatisch ohne Änderung der Fail2Ban-Dateien."
+
+#: templates/security_bans.html:207
+msgid "Expiry Mode"
+msgstr "Ablaufmodus"
+
+#: templates/security_bans.html:209
+msgid "Set duration from now (minutes)"
+msgstr "Dauer ab jetzt festlegen (Minuten)"
+
+#: templates/security_bans.html:210
+msgid "Set exact expiry date & time"
+msgstr "Genaues Ablaufdatum & Uhrzeit"
+
+#: templates/security_bans.html:211
+msgid "Permanent ban"
+msgstr "Dauerhafte Sperre"
+
+#: templates/security_bans.html:216 templates/security_bans.html:275
+msgid "Duration (minutes)"
+msgstr "Dauer (Minuten)"
+
+#: templates/security_bans.html:229
+msgid "Expiry Date & Time"
+msgstr "Ablaufdatum & Uhrzeit"
+
+#: templates/security_bans.html:234
+msgid "Ban Reason (shown to blocked user for Panel DB bans)"
+msgstr "Sperrgrund (für Panel-DB-Sperren dem blockierten Benutzer angezeigt)"
+
+#: templates/security_events.html:2
+msgid "Reports & Bans"
+msgstr "Meldungen & Sperrungen"
+
+#: templates/security_events.html:69
+msgid "Change log retention in Settings"
+msgstr "Log-Aufbewahrung in den Einstellungen ändern"
+
+#: templates/security_events.html:70 templates/security_events.html:74
+msgid "Retention:"
+msgstr "Aufbewahrung:"
+
+#: templates/security_events.html:70 templates/security_events.html:74 templates/settings.html:305 templates/user_form.html:250
+msgid "Unlimited"
+msgstr "Unbegrenzt"
+
+#: templates/security_events.html:80
+msgid "Showing all reports, including IPs that later became banned. Reported IPs are marked in yellow, banned IPs in red."
+msgstr "Alle Meldungen, inkl. später gesperrter IPs. Gemeldete IPs gelb, gesperrte IPs rot."
+
+#: templates/security_events.html:82
+msgid "Showing ban events only. Every banned IP is marked in red."
+msgstr "Nur Sperrereignisse. Jede gesperrte IP ist rot markiert."
+
+#: templates/security_events.html:84
+msgid "Showing all reports and bans for this protection rule. Reported IPs are marked in yellow, banned IPs in red."
+msgstr "Alle Meldungen und Sperrungen für diese Regel. Gemeldete IPs gelb, gesperrte IPs rot."
+
+#: templates/security_events.html:91 templates/security_events.html:287 templates/security_events.html:544
+msgid "Reports"
+msgstr "Meldungen"
+
+#: templates/security_events.html:95 templates/security_events.html:288 templates/security_events.html:545
+msgid "Bans"
+msgstr "Sperrungen"
+
+#: templates/security_events.html:99
+msgid "All Events"
+msgstr "Alle Ereignisse"
+
+#: templates/security_events.html:109
+msgid "Live Reports"
+msgstr "Aktuelle Meldungen"
+
+#: templates/security_events.html:117
+msgid "Live Bans"
+msgstr "Aktuelle Sperrungen"
+
+#: templates/security_events.html:125
+msgid "Unique IPs"
+msgstr "Eindeutige IPs"
+
+#: templates/security_events.html:133
+msgid "Total Matching Events"
+msgstr "Passende Ereignisse gesamt"
+
+#: templates/security_events.html:147
+msgid "Event Log"
+msgstr "Ereignisprotokoll"
+
+#: templates/security_events.html:153
+msgid "By IP"
+msgstr "Nach IP"
+
+#: templates/security_events.html:161 templates/security_events.html:229 templates/security_events.html:315
+msgid "Reported"
+msgstr "Gemeldet"
+
+#: templates/security_events.html:162
+msgid "Banned"
+msgstr "Gesperrt"
+
+#: templates/security_events.html:165
+msgid "Filter IP..."
+msgstr "IP filtern..."
+
+#: templates/security_events.html:184
+msgid "Event"
+msgstr "Ereignis"
+
+#: templates/security_events.html:185 templates/security_events.html:286
+msgid "IP Status"
+msgstr "IP-Status"
+
+#: templates/security_events.html:209 templates/security_events.html:218 templates/security_events.html:314 templates/security_events.html:351
+msgid "Click for full details"
+msgstr "Für alle Details klicken"
+
+#: templates/security_events.html:210 templates/security_events.html:549
+msgid "Ban"
+msgstr "Sperre"
+
+#: templates/security_events.html:210
+msgid "Restored"
+msgstr "Wiederhergestellt"
+
+#: templates/security_events.html:219 templates/security_events.html:548
+msgid "Report"
+msgstr "Meldung"
+
+#: templates/security_events.html:225 templates/security_events.html:307
+msgid "Banned (Active)"
+msgstr "Gesperrt (Aktiv)"
+
+#: templates/security_events.html:227 templates/security_events.html:309
+msgid "Banned (Past)"
+msgstr "Gesperrt (Historisch)"
+
+#: templates/security_events.html:272
+msgid "No matching events found in logs for this rule."
+msgstr "Keine passenden Ereignisse in den Protokollen gefunden."
+
+#: templates/security_events.html:291 templates/security_events.html:547
+msgid "Last Seen"
+msgstr "Zuletzt gesehen"
+
+#: templates/security_events.html:371
+msgid "No IPs recorded for this filter."
+msgstr "Keine IPs für diesen Filter erfasst."
+
+#: templates/security_events.html:420
+msgid "Event Details"
+msgstr "Ereignisdetails"
+
+#: templates/security_events.html:427
+msgid "Loading details..."
+msgstr "Details werden geladen..."
+
+#: templates/security_events.html:444
+msgid "Rule & Ports"
+msgstr "Regel & Ports"
+
+#: templates/security_events.html:450
+msgid "Event Timestamp"
+msgstr "Ereigniszeitpunkt"
+
+#: templates/security_events.html:460
+msgid "Rule Policy"
+msgstr "Regelrichtlinie"
+
+#: templates/security_events.html:466
+msgid "IP Activity in Rule"
+msgstr "IP-Aktivität in dieser Regel"
+
+#: templates/security_events.html:475
+msgid "Ban Duration & Expiry"
+msgstr "Sperrdauer & Ablauf"
+
+#: templates/security_events.html:483
+msgid "Trigger Log Lines"
+msgstr "Auslösende Log-Zeilen"
+
+#: templates/security_events.html:492
+msgid "Fail2Ban Log History"
+msgstr "Fail2Ban-Log-Verlauf"
+
+#: templates/security_events.html:532
+msgid "Action taken: This IP is currently BANNED by Fail2Ban for this rule."
+msgstr "Maßnahme: Diese IP ist derzeit von Fail2Ban für diese Regel GESPERRT."
+
+#: templates/security_events.html:533
+msgid "Action taken: This IP exceeded the threshold and was previously banned (expired or unbanned)."
+msgstr "Maßnahme: Diese IP überschritt den Schwellenwert und war zuvor gesperrt."
+
+#: templates/security_events.html:534
+msgid "No ban applied: This IP is inside the Trusted Whitelist (ignoreip)."
+msgstr "Keine Sperre: Diese IP steht auf der vertrauenswürdigen Whitelist (ignoreip)."
+
+#: templates/security_events.html:535
+msgid "Action taken: Failure recorded (warning only — below ban threshold so far)."
+msgstr "Maßnahme: Meldung erfasst (nur Warnung — noch unterhalb der Sperrschwelle)."
+
+#: templates/security_events.html:536
+msgid "No matching service log lines found in the time window (log rotated or unavailable)."
+msgstr "Keine passenden Dienst-Log-Zeilen in diesem Zeitfenster gefunden."
+
+#: templates/security_events.html:537
+msgid "No Fail2Ban log lines found for this IP."
+msgstr "Keine Fail2Ban-Log-Zeilen für diese IP gefunden."
+
+#: templates/security_events.html:546
+msgid "First Seen"
+msgstr "Zuerst gesehen"
+
+#: templates/security_events.html:550
+msgid "Custom rule (thresholds managed outside panel)"
+msgstr "Benutzerdefinierte Regel (Schwellenwerte außerhalb verwaltet)"
+
+#: templates/security_events.html:553
+msgid "Expires"
+msgstr "Läuft ab"
+
+#: templates/settings.html:10
+msgid "General"
+msgstr "Allgemein"
+
+#: templates/settings.html:13
+msgid "Instance"
+msgstr "Instanz"
+
+#: templates/settings.html:16
+msgid "Control & Notifications"
+msgstr "Steuerung & Benachrichtigungen"
+
+#: templates/settings.html:30
+msgid "System Identity"
+msgstr "Systemidentität"
+
+#: templates/settings.html:33
+msgid "System Hostname"
+msgstr "System-Hostname"
+
+#: templates/settings.html:35
+msgid "Changing this updates Nginx and System configs."
+msgstr "Eine Änderung aktualisiert Nginx und Systemkonfigurationen."
+
+#: templates/settings.html:38
+msgid "Application Name"
+msgstr "Anwendungsname"
+
+#: templates/settings.html:42
+msgid "Custom Login Message"
+msgstr "Benutzerdefinierte Anmeldemeldung"
+
+#: templates/settings.html:53
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: templates/settings.html:57
+msgid "Logo URL"
+msgstr "Logo-URL"
+
+#: templates/settings.html:61
+msgid "Upload Logo (Max 512KB)"
+msgstr "Logo hochladen (Max. 512 KB)"
+
+#: templates/settings.html:65
+msgid "Remove Logo"
+msgstr "Logo entfernen"
+
+#: templates/settings.html:70
+msgid "Favicon URL"
+msgstr "Favicon-URL"
+
+#: templates/settings.html:74
+msgid "Upload Favicon (Max 32KB)"
+msgstr "Favicon hochladen (Max. 32 KB)"
+
+#: templates/settings.html:78
+msgid "Remove Favicon"
+msgstr "Favicon entfernen"
+
+#: templates/settings.html:87
+msgid "Panel SSL (Port 4316)"
+msgstr "Panel-SSL (Port 4316)"
+
+#: templates/settings.html:91
+msgid "SSL Mode"
+msgstr "SSL-Modus"
+
+#: templates/settings.html:93
+msgid "Manual Upload"
+msgstr "Manueller Upload"
+
+#: templates/settings.html:94
+msgid "Self-Signed"
+msgstr "Selbstsigniert"
+
+#: templates/settings.html:102
+msgid "Certificate (.crt)"
+msgstr "Zertifikat (.crt)"
+
+#: templates/settings.html:106
+msgid "Private Key (.key)"
+msgstr "Privater Schlüssel (.key)"
+
+#: templates/settings.html:112
+msgid "Certificate Authority"
+msgstr "Zertifizierungsstelle (CA)"
+
+#: templates/settings.html:114
+msgid "Default (No CA)"
+msgstr "Standard (Keine CA)"
+
+#: templates/settings.html:115
+msgid "Generate New CA"
+msgstr "Neue CA generieren"
+
+#: templates/settings.html:122
+msgid "Requires valid Hostname and Public IP. Uses Email from Notifications."
+msgstr "Erfordert gültigen Hostnamen und öffentliche IP. Nutzt E-Mail aus Benachrichtigungen."
+
+#: templates/settings.html:132
+msgid "Certificate Authorities"
+msgstr "Zertifizierungsstellen"
+
+#: templates/settings.html:149
+msgid "Download CA Certificate"
+msgstr "CA-Zertifikat herunterladen"
+
+#: templates/settings.html:159
+msgid "No Certificate Authorities found."
+msgstr "Keine Zertifizierungsstellen gefunden."
+
+#: templates/settings.html:162
+msgid "Install these certificates as \"Trusted Root Certification Authorities\" on your PC to trust self-signed panel/host certificates."
+msgstr "Installieren Sie diese Zertifikate als „Vertrauenswürdige Stammzertifizierungsstellen“ auf Ihrem PC."
+
+#: templates/settings.html:175
+msgid "Limristem Web Control Panel"
+msgstr "Limristem Web Kontrollpanel"
+
+#: templates/settings.html:176
+msgid "Simple, Lightweight, Powerful."
+msgstr "Einfach, Leicht, Leistungsstark."
+
+#: templates/settings.html:181
+msgid "Current Version"
+msgstr "Aktuelle Version"
+
+#: templates/settings.html:195
+msgid "Last Check"
+msgstr "Letzte Prüfung"
+
+#: templates/settings.html:201
+msgid "Update Channel (GitHub Releases)"
+msgstr "Update-Kanal (GitHub Releases)"
+
+#: templates/settings.html:203
+msgid "Stable — GitHub Releases (checks every 24h)"
+msgstr "Stable — GitHub Releases (alle 24h)"
+
+#: templates/settings.html:204
+msgid "Nightly — GitHub Pre-release (checks every 12h)"
+msgstr "Nightly — GitHub Pre-release (alle 12h)"
+
+#: templates/settings.html:207
+msgid "Endpoint:"
+msgstr "Endpunkt:"
+
+#: templates/settings.html:214
+msgid "Enable Automatic Updates"
+msgstr "Automatische Updates aktivieren"
+
+#: templates/settings.html:215
+msgid "System will update automatically when releases are published on the selected channel."
+msgstr "Das System aktualisiert sich automatisch, sobald neue Versionen im gewählten Kanal veröffentlicht werden."
+
+#: templates/settings.html:221
+msgid "Check for Updates"
+msgstr "Nach Updates suchen"
+
+#: templates/settings.html:229
+msgid "Update Available"
+msgstr "Update verfügbar"
+
+#: templates/settings.html:230
+msgid "is ready to install."
+msgstr "ist bereit zur Installation."
+
+#: templates/settings.html:232
+msgid "Install Now"
+msgstr "Jetzt installieren"
+
+#: templates/settings.html:243
+msgid "Resource Thresholds (Alerts)"
+msgstr "Ressourcen-Schwellwerte (Warnungen)"
+
+#: templates/settings.html:247
+msgid "CPU Limit"
+msgstr "CPU-Limit"
+
+#: templates/settings.html:254
+msgid "RAM Limit"
+msgstr "RAM-Limit"
+
+#: templates/settings.html:261
+msgid "Disk Limit"
+msgstr "Festplattenlimit"
+
+#: templates/settings.html:272
+msgid "Panel Limits"
+msgstr "Panel-Limits"
+
+#: templates/settings.html:276
+msgid "Upload Limit (MB)"
+msgstr "Upload-Limit (MB)"
+
+#: templates/settings.html:280
+msgid "Timeout (Sec)"
+msgstr "Zeitlimit (Sek.)"
+
+#: templates/settings.html:289
+msgid "Security Log Retention (Reports & Bans)"
+msgstr "Aufbewahrung der Sicherheitslogs (Meldungen & Sperren)"
+
+#: templates/settings.html:294
+msgid "Retention Period (Days)"
+msgstr "Aufbewahrungsdauer (Tage)"
+
+#: templates/settings.html:299
+msgid "days"
+msgstr "Tage"
+
+#: templates/settings.html:312
+msgid "Controls how many days of Fail2Ban reports and bans are displayed in the panel and automatically prunes older panel login attempt logs. Set to 0 to keep all available logs. Active bans are always shown."
+msgstr "Legt fest, wie viele Tage Fail2Ban-Meldungen und -Sperren im Panel angezeigt werden, und bereinigt ältere Anmeldeversuchs-Logs automatisch. Auf 0 setzen, um alle verfügbaren Logs zu behalten. Aktive Sperren werden immer angezeigt."
+
+#: templates/settings.html:323
+msgid "SMTP Settings"
+msgstr "SMTP-Einstellungen"
+
+#: templates/settings.html:324 templates/settings.html:356
+msgid "TEST"
+msgstr "TESTEN"
+
+#: templates/settings.html:329
+msgid "Server"
+msgstr "Server"
+
+#: templates/settings.html:342 templates/user_form.html:183
+msgid "Leave blank to keep current password"
+msgstr "Leer lassen, um aktuelles Passwort zu behalten"
+
+#: templates/settings.html:345
+msgid "Alert Recipient Email"
+msgstr "Empfänger-E-Mail für Warnungen"
+
+#: templates/settings.html:355
+msgid "Webhook"
+msgstr "Webhook"
+
+#: templates/settings.html:360
+msgid "Webhook URL"
+msgstr "Webhook-URL"
+
+#: templates/settings.html:364
+msgid "Headers (JSON)"
+msgstr "Header (JSON)"
+
+#: templates/settings.html:387
+msgid "Task Console"
+msgstr "Aufgabenkonsole"
+
+#: templates/user_form.html:3 templates/users.html:181
+msgid "Edit Account"
+msgstr "Konto bearbeiten"
+
+#: templates/user_form.html:3
+msgid "Create Account / Reseller"
+msgstr "Konto / Reseller erstellen"
+
+#: templates/user_form.html:13
+msgid "Back to Accounts & Resellers"
+msgstr "Zurück zu Konten & Resellern"
+
+#: templates/user_form.html:80
+msgid "1. Account Identity & Access"
+msgstr "1. Kontoidentität & Zugriff"
+
+#: templates/user_form.html:81
+msgid "AJAX + CSRF Protected"
+msgstr "Durch AJAX + CSRF geschützt"
+
+#: templates/user_form.html:88
+msgid "Resource Assignment Mode"
+msgstr "Ressourcenzuweisungsmodus"
+
+#: templates/user_form.html:95
+msgid "Hosting Package"
+msgstr "Hosting-Paket"
+
+#: templates/user_form.html:96
+msgid "Assign a package; tier and limits are enforced from the package."
+msgstr "Paket zuweisen; Stufe und Limits werden direkt aus dem Paket erzwungen."
+
+#: templates/user_form.html:104
+msgid "Custom Resources"
+msgstr "Benutzerdefinierte Ressourcen"
+
+#: templates/user_form.html:105
+msgid "Manually configure every quota, overselling, and burst limit below."
+msgstr "Konfigurieren Sie unten jedes Kontingent, Overselling und Burst-Limit manuell."
+
+#: templates/user_form.html:114
+msgid "Select Hosting Package"
+msgstr "Hosting-Paket auswählen"
+
+#: templates/user_form.html:117
+msgid "Choose a package"
+msgstr "Paket wählen"
+
+#: templates/user_form.html:124
+msgid "Tier, access switches, and all limits are applied from the selected package."
+msgstr "Stufe, Zugriffsschalter und alle Limits werden aus dem ausgewählten Paket übernommen."
+
+#: templates/user_form.html:129
+msgid "No hosting packages created yet. You can create them in Users & Resellers → Packages."
+msgstr "Noch keine Hosting-Pakete erstellt. Sie können sie unter Benutzer & Reseller → Pakete anlegen."
+
+#: templates/user_form.html:133
+msgid "Tier and access switches are locked to the selected Hosting Package, and custom resource steps (2–5) are hidden. Switch to \"Custom Resources\" to edit them individually."
+msgstr "Stufe und Zugriffsschalter sind durch das ausgewählte Hosting-Paket gesperrt und die benutzerdefinierten Ressourcenschritte (2–5) sind ausgeblendet. Wechseln Sie zu „Benutzerdefinierte Ressourcen“, um sie einzeln zu bearbeiten."
+
+#: templates/user_form.html:146 templates/users.html:366
+msgid "Account Tier"
+msgstr "Kontostufe"
+
+#: templates/user_form.html:164
+msgid "Parent Reseller (Optional)"
+msgstr "Übergeordneter Reseller (Optional)"
+
+#: templates/user_form.html:180
+msgid "New SFTP / System Password"
+msgstr "Neues SFTP- / Systempasswort"
+
+#: templates/user_form.html:180
+msgid "SFTP / System Password"
+msgstr "SFTP- / Systempasswort"
+
+#: templates/user_form.html:183
+msgid "Min 10 chars (letters + numbers)"
+msgstr "Mind. 10 Zeichen (Buchstaben + Zahlen)"
+
+#: templates/user_form.html:188
+msgid "New Web Panel Password"
+msgstr "Neues Web-Panel-Passwort"
+
+#: templates/user_form.html:188
+msgid "Web Panel Password (Optional)"
+msgstr "Web-Panel-Passwort (Optional)"
+
+#: templates/user_form.html:191
+msgid "Leave blank to keep current panel password"
+msgstr "Leer lassen, um Panel-Passwort zu behalten"
+
+#: templates/user_form.html:191
+msgid "Blank = same as SFTP password"
+msgstr "Leer = identisch mit SFTP-Passwort"
+
+#: templates/user_form.html:202
+msgid "Enable Web Panel Login"
+msgstr "Web-Panel-Anmeldung aktivieren"
+
+#: templates/user_form.html:203
+msgid "Allows signing in to Limristem Web panel."
+msgstr "Erlaubt die Anmeldung am Limristem-Web-Panel."
+
+#: templates/user_form.html:211
+msgid "Allow Nginx Config Edit"
+msgstr "Nginx-Konfiguration bearbeiten erlauben"
+
+#: templates/user_form.html:212
+msgid "Sandboxed editor with security validation."
+msgstr "Sandbox-Editor mit Sicherheitsprüfung."
+
+#: templates/user_form.html:221
+msgid "Allow General Over-Reselling"
+msgstr "Allgemeines Over-Reselling erlauben"
+
+#: templates/user_form.html:222
+msgid "Applies to Disk, Traffic, Hosts, DBs & Sub-Accounts (Uplink/IOPS are separate below)."
+msgstr "Gilt für Speicher, Traffic, Hosts, DBs & Unterkonten (Uplink/IOPS separat unten)."
+
+#: templates/user_form.html:280
+msgid "2. Sub-Account Tier Limits"
+msgstr "2. Unterkonto-Limits nach Stufe"
+
+#: templates/user_form.html:281
+msgid "Set maximum accounts per tier, or check Unlimited"
+msgstr "Maximalanzahl je Stufe setzen oder Unbegrenzt wählen"
+
+#: templates/user_form.html:312
+msgid "3. Storage, Traffic, Hosts & Databases"
+msgstr "3. Speicher, Traffic, Hosts & Datenbanken"
+
+#: templates/user_form.html:313
+msgid "Disk Space and Monthly Traffic can be set to Unlimited"
+msgstr "Speicherplatz und monatlicher Traffic können unbegrenzt sein"
+
+#: templates/user_form.html:334
+msgid "Per-Host Upper Ceilings"
+msgstr "Obergrenzen pro Host"
+
+#: templates/user_form.html:364
+msgid "4. Uplink & Disk IOPS (Separate Overselling)"
+msgstr "4. Uplink & Disk-IOPS (Separates Overselling)"
+
+#: templates/user_form.html:365
+msgid "Single Host/User Never Exceeds Account Cap"
+msgstr "Einzelner Host/Benutzer überschreitet nie das Kontolimit"
+
+#: templates/user_form.html:372
+msgid "Uplink Bandwidth"
+msgstr "Uplink-Bandbreite"
+
+#: templates/user_form.html:381
+msgid "Enable Uplink Overselling (Separate)"
+msgstr "Uplink-Overselling aktivieren (Separat)"
+
+#: templates/user_form.html:391
+msgid "Disk IOPS & Throughput"
+msgstr "Festplatten-IOPS & Durchsatz"
+
+#: templates/user_form.html:406
+msgid "Enable IOPS Overselling (Separate)"
+msgstr "IOPS-Overselling aktivieren (Separat)"
+
+#: templates/user_form.html:419
+msgid "5. CPU & RAM Limits (Burst Only)"
+msgstr "5. CPU- & RAM-Limits (Nur Burst)"
+
+#: templates/user_form.html:420
+msgid "No Overselling · Runtime Burst"
+msgstr "Kein Overselling · Laufzeit-Burst"
+
+#: templates/user_form.html:435
+msgid "Enable CPU Burst"
+msgstr "CPU-Burst aktivieren"
+
+#: templates/user_form.html:453
+msgid "Enable RAM Burst"
+msgstr "RAM-Burst aktivieren"
+
+#: templates/user_form.html:470
+msgid "Save Account Changes"
+msgstr "Kontoänderungen speichern"
+
+#: templates/user_form.html:470
+msgid "Create Account"
+msgstr "Konto erstellen"
+
+#: templates/user_form.html:482
+msgid "Cascading Resource Resize Required"
+msgstr "Kaskadierende Ressourcenanpassung erforderlich"
+
+#: templates/user_form.html:489
+msgid "Actual used resources fit within the new limits, so no data will be deleted. However, the following allocated limits on child accounts and/or virtual hosts will be automatically lowered or redistributed:"
+msgstr "Die tatsächlich genutzten Ressourcen passen in die neuen Limits, sodass keine Daten gelöscht werden. Die folgenden zugewiesenen Limits für Unterkonten und/oder virtuelle Hosts werden jedoch automatisch gesenkt oder neu verteilt:"
+
+#: templates/user_form.html:495
+msgid "Target"
+msgstr "Ziel"
+
+#: templates/user_form.html:496
+msgid "Owner"
+msgstr "Eigentümer"
+
+#: templates/user_form.html:498
+msgid "Current"
+msgstr "Aktuell"
+
+#: templates/user_form.html:500
+msgid "New Limit"
+msgstr "Neues Limit"
+
+#: templates/user_form.html:510
+msgid "Confirm & Rescale All"
+msgstr "Bestätigen & alles anpassen"
+
+#: templates/user_form.html:582
+msgid "Package applied:"
+msgstr "Paket angewendet:"
+
+#: templates/users.html:9
+msgid "Your Resource Pool:"
+msgstr "Ihr Ressourcenpool:"
+
+#: templates/users.html:12 templates/users.html:141 templates/users.html:280
+msgid "Hosts"
+msgstr "Hosts"
+
+#: templates/users.html:13 templates/users.html:142 templates/users.html:281
+msgid "DBs"
+msgstr "DBs"
+
+#: templates/users.html:19
+msgid "Over-Reselling ON"
+msgstr "Over-Reselling AN"
+
+#: templates/users.html:21
+msgid "Strict Pool"
+msgstr "Strikter Pool"
+
+#: templates/users.html:24 templates/users.html:495
+msgid "Uplink Oversell"
+msgstr "Uplink-Oversell"
+
+#: templates/users.html:27 templates/users.html:503
+msgid "IOPS Oversell"
+msgstr "IOPS-Oversell"
+
+#: templates/users.html:39
+msgid "Users"
+msgstr "Benutzer"
+
+#: templates/users.html:45
+msgid "Packages"
+msgstr "Pakete"
+
+#: templates/users.html:57
+msgid "Hosting Accounts & Resellers"
+msgstr "Hosting-Konten & Reseller"
+
+#: templates/users.html:58
+msgid "Manage User, Reseller, Master Reseller, and Alpha Reseller accounts, panel login, Nginx access, resource pools, uplink/IOPS overselling, and CPU/RAM burst."
+msgstr "Verwalten Sie Benutzer-, Reseller-, Master- und Alpha-Konten, Panel-Login, Nginx, Ressourcenpools, Uplink-/IOPS-Overselling und CPU-/RAM-Burst."
+
+#: templates/users.html:62
+msgid "Add Account"
+msgstr "Konto hinzufügen"
+
+#: templates/users.html:72
+msgid "Account & Role"
+msgstr "Konto & Rolle"
+
+#: templates/users.html:73
+msgid "Capabilities & Policies"
+msgstr "Funktionen & Richtlinien"
+
+#: templates/users.html:74
+msgid "Quotas & Tier Limits"
+msgstr "Kontingente & Stufenlimits"
+
+#: templates/users.html:75
+msgid "Disk Usage"
+msgstr "Speichernutzung"
+
+#: templates/users.html:109
+msgid "owner:"
+msgstr "Eigentümer:"
+
+#: templates/users.html:118 templates/users.html:298
+msgid "Panel"
+msgstr "Panel"
+
+#: templates/users.html:120
+msgid "SFTP Only"
+msgstr "Nur SFTP"
+
+#: templates/users.html:126 templates/users.html:304
+msgid "Over-Resell"
+msgstr "Over-Resell"
+
+#: templates/users.html:129 templates/users.html:307
+msgid "Uplink Over"
+msgstr "Uplink-Over"
+
+#: templates/users.html:132 templates/users.html:310
+msgid "IOPS Over"
+msgstr "IOPS-Over"
+
+#: templates/users.html:187
+msgid "Unsuspend this account and restore its hosts?"
+msgstr "Dieses Konto entsperren und seine Hosts wiederherstellen?"
+
+#: templates/users.html:188
+msgid "Unsuspend Account"
+msgstr "Konto entsperren"
+
+#: templates/users.html:196
+msgid "Suspend this account and all its virtual hosts?"
+msgstr "Dieses Konto und alle virtuellen Hosts sperren?"
+
+#: templates/users.html:197
+msgid "Suspend Account"
+msgstr "Konto sperren"
+
+#: templates/users.html:206
+msgid "Delete this account? This permanently removes the system account, home directory, owned hosts, and owned MySQL databases!"
+msgstr "Dieses Konto löschen? Dadurch werden Systemkonto, Home-Verzeichnis, Hosts und MySQL-Datenbanken dauerhaft entfernt!"
+
+#: templates/users.html:207
+msgid "Delete Account"
+msgstr "Konto löschen"
+
+#: templates/users.html:212 templates/users.html:329
+msgid "view only"
+msgstr "nur lesen"
+
+#: templates/users.html:220
+msgid "No accounts found. Create one to get started."
+msgstr "Keine Konten gefunden. Erstellen Sie eines, um zu beginnen."
+
+#: templates/users.html:234
+msgid "Hosting Packages & Plans"
+msgstr "Hosting-Pakete & Tarife"
+
+#: templates/users.html:235
+msgid "Define reusable quota presets for User, Reseller, Master Reseller, and Alpha Reseller accounts. Select any package when creating or editing an account."
+msgstr "Definieren Sie wiederverwendbare Kontingentvorlagen für alle Kontostufen. Wählen Sie ein Paket beim Erstellen oder Bearbeiten eines Kontos."
+
+#: templates/users.html:239
+msgid "Add Package"
+msgstr "Paket hinzufügen"
+
+#: templates/users.html:249
+msgid "Package & Tier"
+msgstr "Paket & Stufe"
+
+#: templates/users.html:250
+msgid "Storage, Hosts & DBs"
+msgstr "Speicher, Hosts & DBs"
+
+#: templates/users.html:251
+msgid "Network, IOPS & Compute"
+msgstr "Netzwerk, IOPS & Leistung"
+
+#: templates/users.html:252
+msgid "Policies"
+msgstr "Richtlinien"
+
+#: templates/users.html:282 templates/users.html:401
+msgid "DB Users"
+msgstr "DB-Benutzer"
+
+#: templates/users.html:319
+msgid "Edit Package"
+msgstr "Paket bearbeiten"
+
+#: templates/users.html:323
+msgid "Delete this hosting package? Existing accounts will not be affected."
+msgstr "Dieses Hosting-Paket löschen? Bestehende Konten bleiben unverändert."
+
+#: templates/users.html:324
+msgid "Delete Package"
+msgstr "Paket löschen"
+
+#: templates/users.html:337
+msgid "No hosting packages yet. Create one to quickly apply resource presets to new accounts."
+msgstr "Noch keine Hosting-Pakete vorhanden. Erstellen Sie eines als Vorlage für neue Konten."
+
+#: templates/users.html:356 templates/users.html:539
+msgid "Create Hosting Package"
+msgstr "Hosting-Paket erstellen"
+
+#: templates/users.html:362
+msgid "Package Name"
+msgstr "Paketname"
+
+#: templates/users.html:363
+msgid "e.g. Starter 5GB"
+msgstr "z. B. Starter 5GB"
+
+#: templates/users.html:374
+msgid "Description"
+msgstr "Beschreibung"
+
+#: templates/users.html:375
+msgid "Optional notes"
+msgstr "Optionale Notizen"
+
+#: templates/users.html:380
+msgid "Enter 0 for Unlimited on resource pools (where permitted by your parent account)."
+msgstr "0 für Unbegrenzt in Ressourcenpools eingeben (sofern vom übergeordneten Konto erlaubt)."
+
+#: templates/users.html:385
+msgid "Disk (MB)"
+msgstr "Speicher (MB)"
+
+#: templates/users.html:389
+msgid "Traffic (MB/mo)"
+msgstr "Traffic (MB/Mon.)"
+
+#: templates/users.html:393
+msgid "Max Hosts"
+msgstr "Max. Hosts"
+
+#: templates/users.html:397
+msgid "Max DBs"
+msgstr "Max. DBs"
+
+#: templates/users.html:408
+msgid "Max Users"
+msgstr "Max. Benutzer"
+
+#: templates/users.html:412
+msgid "Max Resellers"
+msgstr "Max. Reseller"
+
+#: templates/users.html:416
+msgid "Max Master"
+msgstr "Max. Master"
+
+#: templates/users.html:420
+msgid "Max Alpha"
+msgstr "Max. Alpha"
+
+#: templates/users.html:427
+msgid "Max Disk/Host"
+msgstr "Max. Speicher/Host"
+
+#: templates/users.html:431
+msgid "Max Traffic/Host"
+msgstr "Max. Traffic/Host"
+
+#: templates/users.html:435
+msgid "Max Speed/Host"
+msgstr "Max. Geschw./Host"
+
+#: templates/users.html:439
+msgid "Max Conns/Host"
+msgstr "Max. Verb./Host"
+
+#: templates/users.html:472
+msgid "Web Panel Login"
+msgstr "Web-Panel-Anmeldung"
+
+#: templates/users.html:487
+msgid "General Over-Resell"
+msgstr "Allgemeines Over-Reselling"
+
+#: templates/users.html:511
+msgid "CPU Burst"
+msgstr "CPU-Burst"
+
+#: templates/users.html:519
+msgid "RAM Burst"
+msgstr "RAM-Burst"
+
+#: templates/users.html:528
+msgid "Save Package"
+msgstr "Paket speichern"
+
+#: templates/users.html:540
+msgid "Edit Hosting Package"
+msgstr "Hosting-Paket bearbeiten"
+

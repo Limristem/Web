@@ -1,0 +1,99 @@
+name: Release Limristem Web
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - nightly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate syntax & installer
+        run: |
+          python3 -m py_compile limristem_web/*.py
+          bash -n install.sh
+
+      - name: Determine release version & channel
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            VER="${TAG#v}"
+            CHANNEL="stable"
+            PRERELEASE="false"
+          else
+            VER=$(grep -oP 'VERSION\s*=\s*"\K[^"]+' limristem_web/version.py)
+            TAG="nightly"
+            CHANNEL="nightly"
+            PRERELEASE="true"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "channel=${CHANNEL}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Build release archive, SHA-256, and version.json
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          CHANNEL="${{ steps.meta.outputs.channel }}"
+          ARCHIVE="limristem-web-${VER}.tar.gz"
+          mkdir -p dist/stage
+          tar --exclude='.git' --exclude='.github' --exclude='dist' --exclude='__pycache__' \
+              --exclude='*.pyc' --exclude='instance' --exclude='limristem_web/instance' \
+              -cf - README.md LICENSE SECURITY.md deploy install.sh limristem_web requirements.txt \
+              | tar -C dist/stage -xf -
+          RELEASE_DATE_VAL=$(date -u +%Y-%m-%d)
+          printf 'VERSION = "%s"\nRELEASE_DATE = "%s"\n' "$VER" "$RELEASE_DATE_VAL" > dist/stage/limristem_web/version.py
+          tar -C dist/stage -czf "dist/${ARCHIVE}" README.md LICENSE SECURITY.md deploy install.sh limristem_web requirements.txt
+          (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          SHA_HEX=$(awk '{print $1}' "dist/${ARCHIVE}.sha256")
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          python3 - <<PY
+          import json
+          from datetime import datetime, timezone
+          entry = {
+              "version": "${VER}",
+              "package": "limristem-web",
+              "channel": "${CHANNEL}",
+              "archive": "${ARCHIVE}",
+              "sha256": "${SHA_HEX}",
+              "archive_url": "${BASE_URL}/${ARCHIVE}",
+              "download_url": "${BASE_URL}/${ARCHIVE}",
+              "sha256_url": "${BASE_URL}/${ARCHIVE}.sha256",
+              "published_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "notes": "Limristem Web ${VER} (${CHANNEL})",
+          }
+          with open("dist/version.json", "w", encoding="utf-8") as fh:
+              json.dump(entry, fh, indent=2)
+              fh.write("\n")
+          PY
+          ls -la dist/
+          cat dist/version.json
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Limristem Web ${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.channel }})
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          make_latest: ${{ steps.meta.outputs.channel == 'stable' }}
+          files: |
+            dist/limristem-web-${{ steps.meta.outputs.version }}.tar.gz
+            dist/limristem-web-${{ steps.meta.outputs.version }}.tar.gz.sha256
+            dist/version.json

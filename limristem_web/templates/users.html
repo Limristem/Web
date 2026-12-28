@@ -1,0 +1,627 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Accounts & Resellers') }}{% endblock %}
+{% block content %}
+
+{% if g.is_tenant and account_summary %}
+<div class="alert alert-light border shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-3 small mb-4">
+    <div>
+        <span class="badge bg-primary me-2">{{ g.role_label }}</span>
+        <strong>{{ _('Your Resource Pool:') }}</strong>
+        {{ _('Disk') }} <strong>{{ account_summary.allocated.quota_limit_mb }}</strong>/{{ account_summary.limits.quota_limit_mb if account_summary.limits.quota_limit_mb > 0 else '∞' }} MB ·
+        {{ _('Traffic') }} <strong>{{ account_summary.allocated.max_traffic_mb }}</strong>/{{ account_summary.limits.max_traffic_mb if account_summary.limits.max_traffic_mb > 0 else '∞' }} MB ·
+        {{ _('Hosts') }} <strong>{{ account_summary.allocated.max_hosts }}</strong>/{{ account_summary.limits.max_hosts if account_summary.limits.max_hosts > 0 else '∞' }} ·
+        {{ _('DBs') }} <strong>{{ account_summary.allocated.max_databases }}</strong>/{{ account_summary.limits.max_databases if account_summary.limits.max_databases > 0 else '∞' }} ·
+        Uplink <strong>{{ account_summary.allocated.uplink_limit_kbps }}</strong>/{{ account_summary.limits.uplink_limit_kbps if account_summary.limits.uplink_limit_kbps > 0 else '∞' }} KB/s ·
+        IOPS <strong>{{ account_summary.allocated.iops_limit }}</strong>/{{ account_summary.limits.iops_limit if account_summary.limits.iops_limit > 0 else '∞' }}
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        {% if account_summary.allow_over_reselling %}
+        <span class="badge bg-warning text-dark"><i class="fas fa-layer-group me-1"></i>{{ _('Over-Reselling ON') }}</span>
+        {% else %}
+        <span class="badge bg-secondary bg-opacity-10 text-secondary border"><i class="fas fa-lock me-1"></i>{{ _('Strict Pool') }}</span>
+        {% endif %}
+        {% if account_summary.uplink_overselling %}
+        <span class="badge bg-info text-dark">{{ _('Uplink Oversell') }}</span>
+        {% endif %}
+        {% if account_summary.iops_overselling %}
+        <span class="badge bg-info text-dark">{{ _('IOPS Oversell') }}</span>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Main Tabs: Users | Packages -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white p-0 pt-3 border-bottom-0">
+        <ul class="nav nav-tabs nav-tabs-custom px-4" id="usersPackagesTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-users-btn" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab" aria-controls="tab-users" aria-selected="true">
+                    <i class="fas fa-users me-1"></i> {{ _('Users') }}
+                    <span class="badge bg-light text-dark border ms-1">{{ users|length }}</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-packages-btn" data-bs-toggle="tab" data-bs-target="#tab-packages" type="button" role="tab" aria-controls="tab-packages" aria-selected="false">
+                    <i class="fas fa-box-open me-1"></i> {{ _('Packages') }}
+                    <span class="badge bg-light text-dark border ms-1">{{ packages|length }}</span>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body bg-light bg-opacity-25 rounded-bottom tab-content">
+        <!-- TAB 1: USERS & RESELLERS -->
+        <div class="tab-pane fade show active" id="tab-users" role="tabpanel" aria-labelledby="tab-users-btn">
+            <div class="d-flex justify-content-between align-items-center mb-3 px-2 flex-wrap gap-2">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">{{ _('Hosting Accounts & Resellers') }}</h5>
+                    <div class="small text-muted">{{ _('Manage User, Reseller, Master Reseller, and Alpha Reseller accounts, panel login, Nginx access, resource pools, uplink/IOPS overselling, and CPU/RAM burst.') }}</div>
+                </div>
+                {% if g.can('users.write') and allowed_tiers %}
+                <a href="{{ url_for('new_user_page') }}" class="btn btn-primary btn-sm shadow-sm">
+                    <i class="fas fa-user-plus me-1"></i> {{ _('Add Account') }}
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="card shadow-sm border-0 mb-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4 py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Account & Role') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Capabilities & Policies') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Quotas & Tier Limits') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Disk Usage') }}</th>
+                                <th class="text-end pe-4 py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            {% set urole = user.panel_role or 'user' %}
+                            {% set usum = user_summaries.get(user.id) %}
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-light me-3 d-flex align-items-center justify-content-center text-primary flex-shrink-0" style="width:36px;height:36px;">
+                                            <i class="fas {% if urole == 'alpha_reseller' %}fa-crown text-danger{% elif urole == 'master_reseller' %}fa-chess-queen text-warning{% elif urole == 'reseller' %}fa-sitemap text-info{% else %}fa-user{% endif %}"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
+                                                <span>{{ user.username }}</span>
+                                                <span class="badge {% if urole == 'alpha_reseller' %}bg-danger{% elif urole == 'master_reseller' %}bg-warning text-dark{% elif urole == 'reseller' %}bg-info text-dark{% else %}bg-secondary bg-opacity-10 text-secondary border{% endif %}" style="font-size:0.7rem;">
+                                                    {{ role_labels.get(urole, urole) }}
+                                                </span>
+                                                {% if user.package_id and package_lookup and package_lookup.get(user.package_id) %}
+                                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-normal" style="font-size:0.68rem;">
+                                                    <i class="fas fa-box-open me-1"></i>{{ package_lookup.get(user.package_id) }}
+                                                </span>
+                                                {% else %}
+                                                <span class="badge bg-light text-muted border fw-normal" style="font-size:0.68rem;">{{ _('Custom') }}</span>
+                                                {% endif %}
+                                                {% if user.is_suspended %}
+                                                <span class="badge bg-danger" style="font-size:0.65rem;">{{ _('SUSPENDED') }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="small text-muted font-monospace">
+                                                {{ user.home_dir }}
+                                                {% if user.parent_id and parent_lookup.get(user.parent_id) %}
+                                                · <span class="font-sans">{{ _('owner:') }} <strong>{{ parent_lookup.get(user.parent_id) }}</strong></span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% if user.panel_access_enabled %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal"><i class="fas fa-sign-in-alt me-1"></i>{{ _('Panel') }}</span>
+                                        {% else %}
+                                        <span class="badge bg-light text-muted border fw-normal">{{ _('SFTP Only') }}</span>
+                                        {% endif %}
+                                        {% if user.can_edit_nginx %}
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-normal"><i class="fas fa-code me-1"></i>Nginx</span>
+                                        {% endif %}
+                                        {% if user.allow_over_reselling %}
+                                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle fw-normal"><i class="fas fa-layer-group me-1"></i>{{ _('Over-Resell') }}</span>
+                                        {% endif %}
+                                        {% if user.uplink_overselling %}
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle fw-normal">{{ _('Uplink Over') }}</span>
+                                        {% endif %}
+                                        {% if user.iops_overselling %}
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle fw-normal">{{ _('IOPS Over') }}</span>
+                                        {% endif %}
+                                        {% if user.cpu_burst_enabled or user.ram_burst_enabled %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle fw-normal"><i class="fas fa-bolt me-1"></i>Burst +30%</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="small text-muted">
+                                    <div>
+                                        {{ _('Hosts') }}: <strong>{{ usum.actual.hosts if usum else 0 }}</strong>/{{ user.max_hosts if (user.max_hosts or 0) > 0 else '∞' }} ·
+                                        {{ _('DBs') }}: <strong>{{ usum.actual.databases if usum else 0 }}</strong>/{{ user.max_databases if (user.max_databases or 0) > 0 else '∞' }} ·
+                                        {{ _('Traffic') }}: <strong>{{ user.max_traffic_mb if (user.max_traffic_mb or 0) > 0 else '∞' }}</strong>{% if (user.max_traffic_mb or 0) > 0 %} MB{% endif %}
+                                    </div>
+                                    <div>
+                                        Uplink: <strong>{{ (user.uplink_limit_kbps ~ ' KB/s') if (user.uplink_limit_kbps or 0) > 0 else '∞' }}</strong> ·
+                                        IOPS: <strong>{{ user.iops_limit if (user.iops_limit or 0) > 0 else '∞' }}</strong> ·
+                                        CPU: <strong>{{ (user.cpu_limit_percent ~ '%') if (user.cpu_limit_percent or 0) > 0 else '∞' }}</strong> ·
+                                        RAM: <strong>{{ (user.ram_limit_mb ~ 'MB') if (user.ram_limit_mb or 0) > 0 else '∞' }}</strong>
+                                    </div>
+                                    {% if urole != 'user' %}
+                                    <div class="text-primary">
+                                        U:{{ usum.actual.users if usum else 0 }}/{{ user.max_users if (user.max_users or 0) > 0 else '∞' }}
+                                        {% if urole in ('master_reseller', 'alpha_reseller') %}
+                                        · R:{{ usum.actual.resellers if usum else 0 }}/{{ user.max_resellers if (user.max_resellers or 0) > 0 else '∞' }}
+                                        {% endif %}
+                                        {% if urole == 'alpha_reseller' %}
+                                        · M:{{ usum.actual.master_resellers if usum else 0 }}/{{ user.max_master_resellers if (user.max_master_resellers or 0) > 0 else '∞' }}
+                                        · A:{{ usum.actual.alpha_resellers if usum else 0 }}/{{ user.max_alpha_resellers if (user.max_alpha_resellers or 0) > 0 else '∞' }}
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress me-2" style="width: 72px; height: 6px;">
+                                            {% set percent = 0 %}
+                                            {% if (user.quota_limit_mb or 0) > 0 %}
+                                                {% set percent = [(((user.current_disk_usage or 0) / 1024 / 1024) / user.quota_limit_mb * 100)|int, 100]|min %}
+                                            {% endif %}
+                                            <div class="progress-bar {% if percent > 90 %}bg-danger{% elif percent > 70 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ percent }}%"></div>
+                                        </div>
+                                        <span>
+                                            {{ ((user.current_disk_usage or 0) / 1024 / 1024)|round(1) }}
+                                            <span class="text-muted opacity-75">/ {% if (user.quota_limit_mb or 0) > 0 %}{{ user.quota_limit_mb }} MB{% else %}∞{% endif %}</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-end pe-4">
+                                    {% if g.can('users.write') %}
+                                    <a href="{{ url_for('edit_user_page', user_id=user.id) }}" class="btn btn-sm btn-light border shadow-sm me-1" title="{{ _('Edit Account') }}">
+                                        <i class="fas fa-pen text-secondary"></i>
+                                    </a>
+
+                                    {% if user.is_suspended %}
+                                    <form method="post" action="{{ url_for('suspend_user', user_id=user.id) }}" class="d-inline"
+                                          data-confirm="{{ _('Unsuspend this account and restore its hosts?') }}"
+                                          data-confirm-title="{{ _('Unsuspend Account') }}"
+                                          data-confirm-class="btn-success">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="unsuspend">
+                                        <button type="submit" class="btn btn-sm btn-success me-1 shadow-sm" title="{{ _('Unsuspend') }}"><i class="fas fa-unlock"></i></button>
+                                    </form>
+                                    {% else %}
+                                    <form method="post" action="{{ url_for('suspend_user', user_id=user.id) }}" class="d-inline"
+                                          data-confirm="{{ _('Suspend this account and all its virtual hosts?') }}"
+                                          data-confirm-title="{{ _('Suspend Account') }}"
+                                          data-confirm-class="btn-warning">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="suspend">
+                                        <button type="submit" class="btn btn-sm btn-light border shadow-sm me-1 text-warning" title="{{ _('Suspend') }}"><i class="fas fa-lock"></i></button>
+                                    </form>
+                                    {% endif %}
+
+                                    <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" class="d-inline"
+                                          data-confirm="{{ _('Delete this account? This permanently removes the system account, home directory, owned hosts, and owned MySQL databases!') }}"
+                                          data-confirm-title="{{ _('Delete Account') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-light border shadow-sm text-danger" title="{{ _('Delete') }}"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">{{ _('view only') }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="fas fa-users-slash fa-2x mb-3 text-light"></i>
+                                    <p class="mb-0">{{ _('No accounts found. Create one to get started.') }}</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: HOSTING PACKAGES -->
+        <div class="tab-pane fade" id="tab-packages" role="tabpanel" aria-labelledby="tab-packages-btn">
+            <div class="d-flex justify-content-between align-items-center mb-3 px-2 flex-wrap gap-2">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">{{ _('Hosting Packages & Plans') }}</h5>
+                    <div class="small text-muted">{{ _('Define reusable quota presets for User, Reseller, Master Reseller, and Alpha Reseller accounts. Select any package when creating or editing an account.') }}</div>
+                </div>
+                {% if g.can('users.write') and allowed_tiers %}
+                <button type="button" class="btn btn-primary btn-sm shadow-sm" id="btnOpenCreatePackage">
+                    <i class="fas fa-plus me-1"></i> {{ _('Add Package') }}
+                </button>
+                {% endif %}
+            </div>
+
+            <div class="card shadow-sm border-0 mb-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4 py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Package & Tier') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Storage, Hosts & DBs') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Network, IOPS & Compute') }}</th>
+                                <th class="py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Policies') }}</th>
+                                <th class="text-end pe-4 py-3 border-bottom-0 text-muted small text-uppercase">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pkg in packages %}
+                            {% set prole = pkg.panel_role or 'user' %}
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="fw-bold text-dark d-flex align-items-center gap-2 flex-wrap">
+                                        <span>{{ pkg.name }}</span>
+                                        <span class="badge {% if prole == 'alpha_reseller' %}bg-danger{% elif prole == 'master_reseller' %}bg-warning text-dark{% elif prole == 'reseller' %}bg-info text-dark{% else %}bg-secondary bg-opacity-10 text-secondary border{% endif %}" style="font-size:0.7rem;">
+                                            {{ role_labels.get(prole, prole) }}
+                                        </span>
+                                        {% if not g.is_tenant and pkg.owner_user_id and parent_lookup.get(pkg.owner_user_id) %}
+                                        <span class="badge bg-light text-muted border fw-normal">{{ parent_lookup.get(pkg.owner_user_id) }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if pkg.description %}
+                                    <div class="small text-muted">{{ pkg.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">
+                                    <div>
+                                        {{ _('Disk') }}: <strong>{{ (pkg.quota_limit_mb ~ ' MB') if (pkg.quota_limit_mb or 0) > 0 else '∞' }}</strong> ·
+                                        {{ _('Traffic') }}: <strong>{{ (pkg.max_traffic_mb ~ ' MB') if (pkg.max_traffic_mb or 0) > 0 else '∞' }}</strong>
+                                    </div>
+                                    <div>
+                                        {{ _('Hosts') }}: <strong>{{ pkg.max_hosts if (pkg.max_hosts or 0) > 0 else '∞' }}</strong> ·
+                                        {{ _('DBs') }}: <strong>{{ pkg.max_databases if (pkg.max_databases or 0) > 0 else '∞' }}</strong> ·
+                                        {{ _('DB Users') }}: <strong>{{ pkg.max_db_users if (pkg.max_db_users or 0) > 0 else '∞' }}</strong>
+                                    </div>
+                                </td>
+                                <td class="small text-muted">
+                                    <div>
+                                        Uplink: <strong>{{ (pkg.uplink_limit_kbps ~ ' KB/s') if (pkg.uplink_limit_kbps or 0) > 0 else '∞' }}</strong> ·
+                                        IOPS: <strong>{{ pkg.iops_limit if (pkg.iops_limit or 0) > 0 else '∞' }}</strong>
+                                    </div>
+                                    <div>
+                                        CPU: <strong>{{ (pkg.cpu_limit_percent ~ '%') if (pkg.cpu_limit_percent or 0) > 0 else '∞' }}</strong> ·
+                                        RAM: <strong>{{ (pkg.ram_limit_mb ~ ' MB') if (pkg.ram_limit_mb or 0) > 0 else '∞' }}</strong>
+                                    </div>
+                                </td>
+                                <td class="small">
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% if pkg.panel_access_enabled %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle fw-normal">{{ _('Panel') }}</span>
+                                        {% endif %}
+                                        {% if pkg.can_edit_nginx %}
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-normal">Nginx</span>
+                                        {% endif %}
+                                        {% if pkg.allow_over_reselling %}
+                                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle fw-normal">{{ _('Over-Resell') }}</span>
+                                        {% endif %}
+                                        {% if pkg.uplink_overselling %}
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle fw-normal">{{ _('Uplink Over') }}</span>
+                                        {% endif %}
+                                        {% if pkg.iops_overselling %}
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle fw-normal">{{ _('IOPS Over') }}</span>
+                                        {% endif %}
+                                        {% if pkg.cpu_burst_enabled or pkg.ram_burst_enabled %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle fw-normal">Burst +{{ burst_max_percent }}%</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="text-end pe-4">
+                                    {% if g.can('users.write') %}
+                                    <button type="button" class="btn btn-sm btn-light border shadow-sm me-1 js-edit-pkg-btn" data-pkg-id="{{ pkg.id }}" title="{{ _('Edit Package') }}">
+                                        <i class="fas fa-pen text-secondary"></i>
+                                    </button>
+                                    <form method="post" action="{{ url_for('delete_package', pkg_id=pkg.id) }}" class="d-inline"
+                                          data-confirm="{{ _('Delete this hosting package? Existing accounts will not be affected.') }}"
+                                          data-confirm-title="{{ _('Delete Package') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-light border shadow-sm text-danger" title="{{ _('Delete') }}"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">{{ _('view only') }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="fas fa-box-open fa-2x mb-3 text-light"></i>
+                                    <p class="mb-0">{{ _('No hosting packages yet. Create one to quickly apply resource presets to new accounts.') }}</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if g.can('users.write') and allowed_tiers %}
+<!-- Create / Edit Package Modal -->
+<div class="modal fade" id="packageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form method="post" id="packageForm" action="{{ url_for('create_package') }}" class="modal-content">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="packageModalTitle"><i class="fas fa-box-open text-primary me-2"></i>{{ _('Create Hosting Package') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">{{ _('Package Name') }}</label>
+                        <input type="text" name="name" id="pkg_name" class="form-control" required maxlength="80" placeholder="{{ _('e.g. Starter 5GB') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">{{ _('Account Tier') }}</label>
+                        <select name="panel_role" id="pkg_panel_role" class="form-select">
+                            {% for tier in allowed_tiers %}
+                            <option value="{{ tier }}">{{ role_labels.get(tier, tier) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">{{ _('Description') }}</label>
+                        <input type="text" name="description" id="pkg_description" class="form-control" maxlength="255" placeholder="{{ _('Optional notes') }}">
+                    </div>
+                </div>
+
+                <div class="small text-muted mb-3">
+                    <i class="fas fa-info-circle me-1"></i> {{ _('Enter 0 for Unlimited on resource pools (where permitted by your parent account).') }}
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Disk (MB)') }}</label>
+                        <input type="number" name="quota_mb" id="pkg_quota_mb" class="form-control form-control-sm" min="0" value="1024">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Traffic (MB/mo)') }}</label>
+                        <input type="number" name="max_traffic_mb" id="pkg_max_traffic_mb" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">{{ _('Max Hosts') }}</label>
+                        <input type="number" name="max_hosts" id="pkg_max_hosts" class="form-control form-control-sm" min="0" value="5">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">{{ _('Max DBs') }}</label>
+                        <input type="number" name="max_databases" id="pkg_max_databases" class="form-control form-control-sm" min="0" value="5">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">{{ _('DB Users') }}</label>
+                        <input type="number" name="max_db_users" id="pkg_max_db_users" class="form-control form-control-sm" min="0" value="5">
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3" id="pkgTierLimitsRow">
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Users') }}</label>
+                        <input type="number" name="max_users" id="pkg_max_users" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Resellers') }}</label>
+                        <input type="number" name="max_resellers" id="pkg_max_resellers" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Master') }}</label>
+                        <input type="number" name="max_master_resellers" id="pkg_max_master_resellers" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Alpha') }}</label>
+                        <input type="number" name="max_alpha_resellers" id="pkg_max_alpha_resellers" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Disk/Host') }}</label>
+                        <input type="number" name="max_host_quota_mb" id="pkg_max_host_quota_mb" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Traffic/Host') }}</label>
+                        <input type="number" name="max_host_traffic_mb" id="pkg_max_host_traffic_mb" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Speed/Host') }}</label>
+                        <input type="number" name="max_host_speed_kbps" id="pkg_max_host_speed_kbps" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">{{ _('Max Conns/Host') }}</label>
+                        <input type="number" name="max_host_connections" id="pkg_max_host_connections" class="form-control form-control-sm" min="1" value="10">
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">Uplink (KB/s)</label>
+                        <input type="number" name="uplink_limit_kbps" id="pkg_uplink_limit_kbps" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-3 col-6">
+                        <label class="form-label small fw-bold">IOPS</label>
+                        <input type="number" name="iops_limit" id="pkg_iops_limit" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">I/O (MB/s)</label>
+                        <input type="number" name="io_limit" id="pkg_io_limit" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">CPU (%)</label>
+                        <input type="number" name="cpu_limit" id="pkg_cpu_limit" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                    <div class="col-md-2 col-4">
+                        <label class="form-label small fw-bold">RAM (MB)</label>
+                        <input type="number" name="ram_limit" id="pkg_ram_limit" class="form-control form-control-sm" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="bg-light border rounded p-3">
+                    <div class="row g-2 small">
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="panel_access_enabled" id="pkg_panel_access_enabled" checked>
+                                <label class="form-check-label" for="pkg_panel_access_enabled">{{ _('Web Panel Login') }}</label>
+                            </div>
+                        </div>
+                        {% if not g.is_tenant or g.user.can_edit_nginx %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="can_edit_nginx" id="pkg_can_edit_nginx">
+                                <label class="form-check-label" for="pkg_can_edit_nginx">{{ _('Nginx Config Edit') }}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not g.is_tenant or g.user.allow_over_reselling %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="allow_over_reselling" id="pkg_allow_over_reselling">
+                                <label class="form-check-label" for="pkg_allow_over_reselling">{{ _('General Over-Resell') }}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not g.is_tenant or g.user.uplink_overselling %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="uplink_overselling" id="pkg_uplink_overselling">
+                                <label class="form-check-label" for="pkg_uplink_overselling">{{ _('Uplink Oversell') }}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not g.is_tenant or g.user.iops_overselling %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="iops_overselling" id="pkg_iops_overselling">
+                                <label class="form-check-label" for="pkg_iops_overselling">{{ _('IOPS Oversell') }}</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not g.is_tenant or g.user.cpu_burst_enabled %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="cpu_burst_enabled" id="pkg_cpu_burst_enabled">
+                                <label class="form-check-label" for="pkg_cpu_burst_enabled">{{ _('CPU Burst') }} (+30%)</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not g.is_tenant or g.user.ram_burst_enabled %}
+                        <div class="col-md-4 col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="ram_burst_enabled" id="pkg_ram_burst_enabled">
+                                <label class="form-check-label" for="pkg_ram_burst_enabled">{{ _('RAM Burst') }} (+30%)</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary fw-bold px-4" id="pkgSubmitBtn">{{ _('Save Package') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const PACKAGES = {{ packages_json | tojson }};
+    const CREATE_URL = "{{ url_for('create_package') }}";
+    const EDIT_URL_TMPL = "{{ url_for('edit_package', pkg_id=0) }}";
+    const TITLE_CREATE = {{ _('Create Hosting Package') | tojson }};
+    const TITLE_EDIT = {{ _('Edit Hosting Package') | tojson }};
+
+    const modalEl = document.getElementById('packageModal');
+    const form = document.getElementById('packageForm');
+    const titleEl = document.getElementById('packageModalTitle');
+    const roleSel = document.getElementById('pkg_panel_role');
+    const tierRow = document.getElementById('pkgTierLimitsRow');
+    if (!modalEl || !form) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+    function syncPkgTierRow() {
+        const r = roleSel ? roleSel.value : 'user';
+        if (tierRow) tierRow.classList.toggle('d-none', r === 'user');
+    }
+    if (roleSel) roleSel.addEventListener('change', syncPkgTierRow);
+
+    function setChecked(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!val;
+    }
+    function setVal(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.value = (val !== undefined && val !== null) ? val : '';
+    }
+
+    const openCreate = document.getElementById('btnOpenCreatePackage');
+    if (openCreate) {
+        openCreate.addEventListener('click', function () {
+            form.action = CREATE_URL;
+            titleEl.innerHTML = '<i class="fas fa-box-open text-primary me-2"></i><span></span>';
+            titleEl.querySelector('span').textContent = TITLE_CREATE;
+            form.reset();
+            setVal('pkg_quota_mb', 1024);
+            setVal('pkg_max_hosts', 5);
+            setVal('pkg_max_databases', 5);
+            setVal('pkg_max_db_users', 5);
+            setVal('pkg_max_host_connections', 10);
+            setChecked('pkg_panel_access_enabled', true);
+            syncPkgTierRow();
+            modal.show();
+        });
+    }
+
+    document.querySelectorAll('.js-edit-pkg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const id = parseInt(btn.getAttribute('data-pkg-id'), 10);
+            const pkg = PACKAGES.find(function (p) { return p.id === id; });
+            if (!pkg) return;
+            form.action = EDIT_URL_TMPL.replace('/0/edit', '/' + id + '/edit');
+            titleEl.innerHTML = '<i class="fas fa-box-open text-primary me-2"></i><span></span>';
+            titleEl.querySelector('span').textContent = TITLE_EDIT + ': ' + pkg.name;
+            setVal('pkg_name', pkg.name);
+            setVal('pkg_description', pkg.description || '');
+            setVal('pkg_panel_role', pkg.panel_role || 'user');
+            setVal('pkg_quota_mb', pkg.quota_mb);
+            setVal('pkg_max_traffic_mb', pkg.max_traffic_mb);
+            setVal('pkg_max_hosts', pkg.max_hosts);
+            setVal('pkg_max_databases', pkg.max_databases);
+            setVal('pkg_max_db_users', pkg.max_db_users);
+            setVal('pkg_max_users', pkg.max_users);
+            setVal('pkg_max_resellers', pkg.max_resellers);
+            setVal('pkg_max_master_resellers', pkg.max_master_resellers);
+            setVal('pkg_max_alpha_resellers', pkg.max_alpha_resellers);
+            setVal('pkg_max_host_quota_mb', pkg.max_host_quota_mb);
+            setVal('pkg_max_host_traffic_mb', pkg.max_host_traffic_mb);
+            setVal('pkg_max_host_speed_kbps', pkg.max_host_speed_kbps);
+            setVal('pkg_max_host_connections', pkg.max_host_connections || 10);
+            setVal('pkg_uplink_limit_kbps', pkg.uplink_limit_kbps);
+            setVal('pkg_iops_limit', pkg.iops_limit);
+            setVal('pkg_io_limit', pkg.io_limit);
+            setVal('pkg_cpu_limit', pkg.cpu_limit);
+            setVal('pkg_ram_limit', pkg.ram_limit);
+            setChecked('pkg_panel_access_enabled', pkg.panel_access_enabled);
+            setChecked('pkg_can_edit_nginx', pkg.can_edit_nginx);
+            setChecked('pkg_allow_over_reselling', pkg.allow_over_reselling);
+            setChecked('pkg_uplink_overselling', pkg.uplink_overselling);
+            setChecked('pkg_iops_overselling', pkg.iops_overselling);
+            setChecked('pkg_cpu_burst_enabled', pkg.cpu_burst_enabled);
+            setChecked('pkg_ram_burst_enabled', pkg.ram_burst_enabled);
+            syncPkgTierRow();
+            modal.show();
+        });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

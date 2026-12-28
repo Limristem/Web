@@ -1,0 +1,433 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('Banned IP Addresses') }}{% endblock %}
+{% block content %}
+
+{% set can_write = g.can('security.write') %}
+{% set pg = pagination %}
+{% set start_idx = ((pg.page - 1) * pg.per_page + 1) if pg.total > 0 else 0 %}
+{% set end_idx = ([pg.page * pg.per_page, pg.total] | min) %}
+
+<!-- Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <a href="{{ url_for('security_page') }}" class="btn btn-sm btn-light border shadow-sm mb-2">
+            <i class="fas fa-arrow-left me-1"></i>{{ _('Back to Security') }}
+        </a>
+        <h4 class="mb-0 fw-bold">
+            <i class="fas fa-ban text-danger me-2"></i>{{ _('Banned IP Addresses') }}
+            <span class="badge bg-danger ms-1">{{ counts.all }}</span>
+        </h4>
+        <div class="small text-muted mt-1">
+            {{ _('Manage all active bans, inspect reasons, adjust duration or expiry date, or unban IPs. Custom Fail2Ban expiries are enforced automatically by Limristem Web without editing Fail2Ban system files.') }}
+        </div>
+    </div>
+    {% if can_write %}
+    <button type="button" class="btn btn-danger btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#newBanModal">
+        <i class="fas fa-plus me-1"></i>{{ _('Ban IP') }}
+    </button>
+    {% endif %}
+</div>
+
+<!-- Filter & Table Card -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills card-header-pills">
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 small {% if src_filter == 'all' %}active{% endif %}"
+                   href="{{ url_for('security_bans_page', source='all', per_page=pg.per_page, q=search or none) }}">
+                    {{ _('All') }} ({{ counts.all }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 small {% if src_filter == 'fail2ban' %}active{% endif %}"
+                   href="{{ url_for('security_bans_page', source='fail2ban', per_page=pg.per_page, q=search or none) }}">
+                    Fail2Ban ({{ counts.fail2ban }})
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link py-1 px-3 small {% if src_filter == 'panel' %}active{% endif %}"
+                   href="{{ url_for('security_bans_page', source='panel', per_page=pg.per_page, q=search or none) }}">
+                    Panel DB ({{ counts.panel }})
+                </a>
+            </li>
+        </ul>
+
+        <form method="get" action="{{ url_for('security_bans_page') }}" class="d-flex flex-wrap align-items-center gap-2 m-0">
+            <input type="hidden" name="source" value="{{ src_filter }}">
+            <div class="input-group input-group-sm" style="width:210px;">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                <input type="search" name="q" value="{{ search }}" class="form-control border-start-0" placeholder="{{ _('Filter IP, jail or reason...') }}">
+            </div>
+            <select name="per_page" class="form-select form-select-sm" style="width:82px;" onchange="this.form.submit()">
+                {% for opt in (10, 25, 50, 100) %}
+                <option value="{{ opt }}" {% if pg.per_page == opt %}selected{% endif %}>{{ opt }} / p</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Apply') }}</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">{{ _('IP Address') }}</th>
+                    <th>{{ _('Source / Jail') }}</th>
+                    <th>{{ _('Reason') }}</th>
+                    <th>{{ _('Duration') }}</th>
+                    <th>{{ _('Expires / Expired') }}</th>
+                    <th class="text-end pe-4">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bans %}
+                <tr>
+                    <td class="ps-4 font-monospace fw-semibold text-danger">{{ b.ip }}</td>
+                    <td>
+                        {% if b.source == 'fail2ban' %}
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle">
+                            <i class="fas fa-shield-alt me-1"></i>Fail2Ban · {{ b.jail }}
+                        </span>
+                        {% else %}
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle">
+                            <i class="fas fa-database me-1"></i>Panel DB
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-dark">{{ b.reason }}</td>
+                    <td class="small">
+                        {% if b.ban_permanent %}
+                        <span class="badge bg-dark">{{ _('Permanent') }}</span>
+                        {% else %}
+                        <span class="font-monospace fw-semibold">{{ b.ban_duration_label }}</span>
+                        {% if b.source == 'panel' or b.is_custom_expiry %}<span class="text-muted ms-1">{{ _('left') }}</span>{% endif %}
+                        {% endif %}
+                        {% if b.is_custom_expiry %}
+                        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle ms-1">{{ _('Custom') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if b.ban_permanent %}
+                        <span class="text-danger fw-semibold">{{ _('Never') }}</span>
+                        {% elif b.ban_expires and b.ban_expires != '—' %}
+                        <code class="text-dark">{{ b.ban_expires }}</code>
+                        <span class="badge {% if b.ban_expired %}bg-secondary bg-opacity-10 text-secondary border{% else %}bg-danger bg-opacity-10 text-danger border border-danger-subtle{% endif %} ms-1">
+                            {{ _('Expired') if b.ban_expired else _('Active') }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                        {% if b.ban_start and b.ban_start != '—' %}
+                        <div class="text-muted font-monospace" style="font-size:0.72rem;">{{ _('Started') }}: {{ b.ban_start }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4 text-nowrap">
+                        {% if can_write %}
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1 js-edit-ban-btn"
+                                data-source="{{ b.source }}"
+                                data-ip="{{ b.ip }}"
+                                data-jail="{{ b.jail }}"
+                                data-expires="{{ b.ban_expires_input }}"
+                                data-permanent="{{ '1' if b.ban_permanent else '0' }}"
+                                data-reason="{{ b.reason }}"
+                                title="{{ _('Edit Ban') }}">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success js-unban-btn"
+                                data-source="{{ b.source }}"
+                                data-ip="{{ b.ip }}"
+                                data-jail="{{ b.jail }}">
+                            <i class="fas fa-unlock me-1"></i>{{ _('Unban') }}
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="fas fa-check-circle text-success me-1"></i>{{ _('No IP addresses match this filter.') }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+        <div class="small text-muted">
+            {{ _('Showing') }} <strong>{{ start_idx }}–{{ end_idx }}</strong> {{ _('of') }} <strong>{{ pg.total }}</strong>
+            · {{ _('Page') }} <strong>{{ pg.page }}</strong> / <strong>{{ pg.pages }}</strong>
+        </div>
+        {% if pg.pages > 1 %}
+        <nav aria-label="Pagination">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if pg.page <= 1 %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_bans_page', source=src_filter, page=pg.page - 1, per_page=pg.per_page, q=search or none) }}">{{ _('Prev') }}</a>
+                </li>
+                {% set p_start = [1, pg.page - 2] | max %}
+                {% set p_end = [pg.pages, pg.page + 2] | min %}
+                {% for p in range(p_start, p_end + 1) %}
+                <li class="page-item {% if p == pg.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_bans_page', source=src_filter, page=p, per_page=pg.per_page, q=search or none) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                <li class="page-item {% if pg.page >= pg.pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('security_bans_page', source=src_filter, page=pg.page + 1, per_page=pg.per_page, q=search or none) }}">{{ _('Next') }}</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Edit Ban Modal -->
+<div class="modal fade" id="editBanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-clock text-primary me-2"></i>{{ _('Edit Ban Duration & Reason') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editBanForm" data-custom-ajax="1">
+                <div class="modal-body">
+                    <input type="hidden" id="ebSource">
+                    <input type="hidden" id="ebJail">
+                    <input type="hidden" id="ebIp">
+                    <div class="mb-3">
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle font-monospace fs-6" id="ebIpBadge"></span>
+                        <span class="badge bg-light text-dark border ms-1" id="ebScopeBadge"></span>
+                    </div>
+                    <div id="ebF2bNotice" class="alert alert-info py-2 px-3 small d-none mb-3">
+                        <i class="fas fa-info-circle me-1"></i>{{ _('Fail2Ban cannot edit a single active ban expiry directly. Limristem Web enforces your custom expiry or permanent ban automatically without modifying Fail2Ban system files.') }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Expiry Mode') }}</label>
+                        <select id="ebMode" class="form-select form-select-sm">
+                            <option value="duration">{{ _('Set duration from now (minutes)') }}</option>
+                            <option value="expires_at">{{ _('Set exact expiry date & time') }}</option>
+                            <option value="permanent">{{ _('Permanent ban') }}</option>
+                        </select>
+                    </div>
+
+                    <div id="ebDurationWrap" class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Duration (minutes)') }}</label>
+                        <input type="number" id="ebDuration" class="form-control form-control-sm" min="1" max="525600" value="60">
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="15">15m</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="60">1h</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="360">6h</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="1440">24h</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="10080">7d</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 js-eb-preset" data-min="43200">30d</button>
+                        </div>
+                    </div>
+
+                    <div id="ebExpiryWrap" class="mb-3 d-none">
+                        <label class="form-label small fw-bold">{{ _('Expiry Date & Time') }}</label>
+                        <input type="datetime-local" id="ebExpiresAt" class="form-control form-control-sm">
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">{{ _('Ban Reason (shown to blocked user for Panel DB bans)') }}</label>
+                        <input type="text" id="ebReason" class="form-control form-control-sm" maxlength="255">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary fw-bold">{{ _('Save Changes') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- New Ban Modal -->
+<div class="modal fade" id="newBanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-danger"><i class="fas fa-ban me-2"></i>{{ _('Ban IP Address') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="newBanForm" data-custom-ajax="1">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('IP Address (IPv4 or IPv6)') }}</label>
+                        <input type="text" id="nbIp" class="form-control font-monospace" required autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Ban Scope') }}</label>
+                        <select id="nbTarget" class="form-select form-select-sm">
+                            {% if f2b.active_jails_count > 0 %}
+                            <option value="all_and_panel" selected>{{ _('All Active Fail2Ban Jails + Panel DB') }}</option>
+                            <option value="all">{{ _('All Active Fail2Ban Jails Only') }}</option>
+                            {% for j in f2b.jails %}
+                                {% if j.active %}<option value="{{ j.id }}">Fail2Ban: {{ j.label }} ({{ j.id }})</option>{% endif %}
+                            {% endfor %}
+                            {% endif %}
+                            <option value="panel" {% if f2b.active_jails_count == 0 %}selected{% endif %}>{{ _('Panel DB Only (Web Login/UI)') }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Duration (minutes)') }}</label>
+                        <input type="number" id="nbDuration" class="form-control form-control-sm" min="1" max="525600" value="60">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">{{ _('Reason') }}</label>
+                        <input type="text" id="nbReason" class="form-control form-control-sm" maxlength="255" placeholder="{{ _('optional') }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger fw-bold">{{ _('Confirm Ban') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Unban Modal -->
+<div class="modal fade" id="unbanConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold text-success"><i class="fas fa-unlock me-2"></i>{{ _('Unban IP Address') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="unbanConfirmText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-success fw-bold" id="unbanConfirmBtn">{{ _('Unban IP') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const editModalEl = document.getElementById('editBanModal');
+    const editModal = editModalEl ? bootstrap.Modal.getOrCreateInstance(editModalEl) : null;
+    const modeSel = document.getElementById('ebMode');
+    const durWrap = document.getElementById('ebDurationWrap');
+    const expWrap = document.getElementById('ebExpiryWrap');
+
+    function syncMode() {
+        if (!modeSel) return;
+        durWrap.classList.toggle('d-none', modeSel.value !== 'duration');
+        expWrap.classList.toggle('d-none', modeSel.value !== 'expires_at');
+    }
+    if (modeSel) modeSel.addEventListener('change', syncMode);
+
+    document.querySelectorAll('.js-eb-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('ebDuration').value = btn.dataset.min;
+        });
+    });
+
+    document.querySelectorAll('.js-edit-ban-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.getElementById('ebSource').value = btn.dataset.source;
+            document.getElementById('ebJail').value = btn.dataset.jail;
+            document.getElementById('ebIp').value = btn.dataset.ip;
+            document.getElementById('ebIpBadge').textContent = btn.dataset.ip;
+            document.getElementById('ebScopeBadge').textContent = btn.dataset.source === 'fail2ban' ? `Fail2Ban · ${btn.dataset.jail}` : 'Panel DB';
+            document.getElementById('ebF2bNotice').classList.toggle('d-none', btn.dataset.source !== 'fail2ban');
+            document.getElementById('ebReason').value = btn.dataset.reason || '';
+            document.getElementById('ebExpiresAt').value = btn.dataset.expires || '';
+            modeSel.value = btn.dataset.permanent === '1' ? 'permanent' : (btn.dataset.expires ? 'expires_at' : 'duration');
+            syncMode();
+            if (editModal) editModal.show();
+        });
+    });
+
+    const editForm = document.getElementById('editBanForm');
+    if (editForm) {
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                source: document.getElementById('ebSource').value,
+                jail: document.getElementById('ebJail').value,
+                ip: document.getElementById('ebIp').value,
+                mode: modeSel.value,
+                duration_minutes: document.getElementById('ebDuration').value,
+                expires_at: document.getElementById('ebExpiresAt').value,
+                reason: document.getElementById('ebReason').value,
+            };
+            const res = await window.LimristemAjax.fetchWithCsrf("{{ url_for('security_update_ban') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                if (editModal) editModal.hide();
+                window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Updated.' }]);
+                window.location.reload();
+            } else {
+                window.LimristemAjax.showToast(data.error || `Error (HTTP ${res.status})`, 'danger');
+            }
+        });
+    }
+
+    const newBanForm = document.getElementById('newBanForm');
+    if (newBanForm) {
+        newBanForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                ip: document.getElementById('nbIp').value.trim(),
+                target: document.getElementById('nbTarget').value,
+                duration_minutes: document.getElementById('nbDuration').value,
+                reason: document.getElementById('nbReason').value.trim(),
+            };
+            const res = await window.LimristemAjax.fetchWithCsrf("{{ url_for('security_ban_ip') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Banned.' }]);
+                window.location.reload();
+            } else {
+                window.LimristemAjax.showToast(data.error || `Error (HTTP ${res.status})`, 'danger');
+            }
+        });
+    }
+
+    const unbanModalEl = document.getElementById('unbanConfirmModal');
+    const unbanModal = unbanModalEl ? bootstrap.Modal.getOrCreateInstance(unbanModalEl) : null;
+    const unbanBtn = document.getElementById('unbanConfirmBtn');
+    let pendingUnban = null;
+    document.querySelectorAll('.js-unban-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            pendingUnban = { ip: btn.dataset.ip, source: btn.dataset.source, jail: btn.dataset.jail };
+            document.getElementById('unbanConfirmText').textContent = {{ _('Unban IP') | tojson }} + ` ${pendingUnban.ip} (${pendingUnban.jail})?`;
+            if (unbanModal) unbanModal.show();
+        });
+    });
+    if (unbanBtn) {
+        unbanBtn.addEventListener('click', async () => {
+            if (!pendingUnban) return;
+            const res = await window.LimristemAjax.fetchWithCsrf("{{ url_for('security_unban_ip') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(pendingUnban),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                if (unbanModal) unbanModal.hide();
+                window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Unbanned.' }]);
+                window.location.reload();
+            } else {
+                window.LimristemAjax.showToast(data.error || `Error (HTTP ${res.status})`, 'danger');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends "layout.html" %}
+{% block title %}{{ _('System Logs') }}{% endblock %}
+{% block content %}
+<div class="row h-100">
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">{{ _('Log Filter') }}</div>
+            <div class="card-body p-3">
+                <!-- Step 1: Log Type -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">{{ _('Log Type') }}</label>
+                    <select class="form-select form-select-sm" id="logType" onchange="onTypeChange()">
+                        <option value="">-- {{ _('Select Type') }} --</option>
+                        <option value="limristem">{{ _('Limristem Web Service') }}</option>
+                        <option value="system">{{ _('System / Console') }}</option>
+                        <option value="nginx">Nginx</option>
+                        <option value="php">PHP-FPM</option>
+                    </select>
+                </div>
+                <!-- Step 2a: Nginx domain selector -->
+                <div class="mb-3" id="nginxDomainDiv" style="display:none;">
+                    <label class="form-label small fw-bold text-muted">{{ _('Domain') }}</label>
+                    <select class="form-select form-select-sm" id="nginxDomain" onchange="onNginxDomainChange()">
+                        <option value="">-- {{ _('Select Domain') }} --</option>
+                        {% for domain in nginx_logs %}
+                        <option value="{{ domain }}">{{ domain }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Step 2b: PHP version selector -->
+                <div class="mb-3" id="phpVersionDiv" style="display:none;">
+                    <label class="form-label small fw-bold text-muted">{{ _('PHP Version') }}</label>
+                    <select class="form-select form-select-sm" id="phpVersion" onchange="onPhpVersionChange()">
+                        <option value="">-- {{ _('Select Version') }} --</option>
+                        {% for ver in php_logs %}
+                        <option value="{{ ver }}">PHP {{ ver }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Step 2c: PHP domain selector -->
+                <div class="mb-3" id="phpDomainDiv" style="display:none;">
+                    <label class="form-label small fw-bold text-muted">{{ _('PHP Domain') }}</label>
+                    <select class="form-select form-select-sm" id="phpDomain" onchange="onPhpDomainChange()">
+                        <option value="">-- {{ _('Select Target') }} --</option>
+                    </select>
+                </div>
+                <!-- File list -->
+                <div>
+                    <label class="form-label small fw-bold text-muted" id="fileListLabel" style="display:none;">{{ _('Log File') }}</label>
+                    <div class="list-group list-group-flush" id="fileList" style="max-height: 50vh; overflow-y: auto;">
+                        {% for file in system_logs %}
+                        <a href="#" data-log-file="{{ file }}" data-log-abs="false"
+                           class="list-group-item list-group-item-action py-2 px-3 js-log-item">
+                            <span class="small text-truncate d-block" title="{{ file }}">{{ file }}</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <span id="currentLogName" class="font-monospace"><i class="fas fa-file-alt me-2"></i> {{ _('Select a log file...') }}</span>
+                <button class="btn btn-xs btn-outline-light" onclick="refreshLog()"><i class="fas fa-sync-alt"></i></button>
+            </div>
+            <div class="card-body p-0 bg-dark">
+                <pre id="logContent" class="p-3 m-0 text-success font-monospace" style="height: 70vh; overflow-y: auto; white-space: pre-wrap;">{{ _('Select a log file from the left menu to view its contents.') }}</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const nginxLogs = {{ nginx_logs | tojson }};
+const phpLogs = {{ php_logs | tojson }};
+const systemLogs = {{ system_logs | tojson }};
+let currentFile = '';
+let currentIsAbsolute = false;
+
+function createLogLink(label, filePath, isAbsolute, extraClasses, iconHtml) {
+    const a = document.createElement('a');
+    a.href = '#';
+    a.className = 'list-group-item list-group-item-action py-2 px-3' + (extraClasses ? ' ' + extraClasses : '');
+    a.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        loadLog(filePath, isAbsolute);
+    });
+    const span = document.createElement('span');
+    span.className = 'small text-truncate d-block' + (extraClasses && extraClasses.includes('bg-light') ? ' text-primary' : '');
+    span.title = label;
+    if (iconHtml) {
+        const icon = document.createElement('i');
+        icon.className = iconHtml;
+        span.appendChild(icon);
+        span.appendChild(document.createTextNode(' ' + label));
+    } else {
+        span.textContent = label;
+    }
+    a.appendChild(span);
+    return a;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.js-log-item').forEach(function(el) {
+        el.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            loadLog(el.getAttribute('data-log-file'), el.getAttribute('data-log-abs') === 'true');
+        });
+    });
+});
+
+function onTypeChange() {
+    const type = document.getElementById('logType').value;
+    document.getElementById('nginxDomainDiv').style.display = 'none';
+    document.getElementById('phpVersionDiv').style.display = 'none';
+    document.getElementById('phpDomainDiv').style.display = 'none';
+    const list = document.getElementById('fileList');
+    list.textContent = '';
+    document.getElementById('fileListLabel').style.display = 'none';
+
+    if (type === 'limristem') {
+        document.getElementById('fileListLabel').style.display = 'block';
+        list.appendChild(createLogLink('Limristem Web Service (Journal)', 'system:limristem-web', false, 'fw-bold bg-light', 'fas fa-cogs me-1'));
+        loadLog('system:limristem-web', false);
+    } else if (type === 'system') {
+        document.getElementById('fileListLabel').style.display = 'block';
+        systemLogs.forEach(function(f) {
+            list.appendChild(createLogLink(f, f, false));
+        });
+    } else if (type === 'nginx') {
+        document.getElementById('nginxDomainDiv').style.display = 'block';
+    } else if (type === 'php') {
+        document.getElementById('phpVersionDiv').style.display = 'block';
+    }
+}
+
+function onNginxDomainChange() {
+    const domain = document.getElementById('nginxDomain').value;
+    const list = document.getElementById('fileList');
+    list.textContent = '';
+    document.getElementById('fileListLabel').style.display = 'none';
+    if (!domain || !nginxLogs[domain]) return;
+    document.getElementById('fileListLabel').style.display = 'block';
+    nginxLogs[domain].forEach(function(f) {
+        list.appendChild(createLogLink(f.label, f.path, true));
+    });
+}
+
+function onPhpVersionChange() {
+    const ver = document.getElementById('phpVersion').value;
+    const domainSelect = document.getElementById('phpDomain');
+    domainSelect.textContent = '';
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = '-- Select Target --';
+    domainSelect.appendChild(defaultOpt);
+    document.getElementById('phpDomainDiv').style.display = 'none';
+    document.getElementById('fileList').textContent = '';
+    document.getElementById('fileListLabel').style.display = 'none';
+    
+    if (!ver || !phpLogs[ver]) return;
+    
+    const data = phpLogs[ver];
+    if (data.global) {
+        const opt = document.createElement('option');
+        opt.value = 'global';
+        opt.textContent = 'Global (php' + ver + '-fpm.log)';
+        domainSelect.appendChild(opt);
+    }
+    if (data.hosts && data.hosts.length > 0) {
+        data.hosts.forEach(function(h) {
+            const opt = document.createElement('option');
+            opt.value = h.domain;
+            opt.textContent = h.domain + ' (User/Host)';
+            domainSelect.appendChild(opt);
+        });
+    }
+    document.getElementById('phpDomainDiv').style.display = 'block';
+}
+
+function onPhpDomainChange() {
+    const ver = document.getElementById('phpVersion').value;
+    const domain = document.getElementById('phpDomain').value;
+    const list = document.getElementById('fileList');
+    list.textContent = '';
+    document.getElementById('fileListLabel').style.display = 'none';
+    
+    if (!ver || !domain || !phpLogs[ver]) return;
+    
+    document.getElementById('fileListLabel').style.display = 'block';
+    const data = phpLogs[ver];
+    
+    if (domain === 'global' && data.global) {
+        list.appendChild(createLogLink('Global Log', data.global, true));
+        loadLog(data.global, true);
+    } else {
+        const hostLog = data.hosts.find(h => h.domain === domain);
+        if (hostLog) {
+            list.appendChild(createLogLink(domain + ' Error Log', hostLog.path, true));
+            loadLog(hostLog.path, true);
+        }
+    }
+}
+
+async function loadLog(filename, isAbsolute) {
+    currentFile = filename;
+    currentIsAbsolute = isAbsolute;
+    document.getElementById('currentLogName').textContent = filename.split('/').pop();
+    document.getElementById('logContent').textContent = {{ _('Loading...') | tojson }};
+    await refreshLog();
+}
+
+async function refreshLog() {
+    if (!currentFile) return;
+    try {
+        const response = await fetch("{{ url_for('read_log_file') }}?filename=" + encodeURIComponent(currentFile));
+        const data = await response.json();
+        if (data.error) {
+            document.getElementById('logContent').textContent = 'Error: ' + data.error;
+        } else {
+            const el = document.getElementById('logContent');
+            el.textContent = data.content;
+            el.scrollTop = el.scrollHeight;
+        }
+    } catch (e) {
+        document.getElementById('logContent').textContent = 'Fetch Error: ' + e;
+    }
+}
+</script>
+{% endblock %}

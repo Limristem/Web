@@ -1,0 +1,872 @@
+{% extends "layout.html" %}
+{% set is_edit = (mode == 'edit' and target_user is not none) %}
+{% block title %}{{ _('Edit Account') ~ ' ' ~ target_user.username if is_edit else _('Create Account / Reseller') }}{% endblock %}
+
+{% block content %}
+{% set u = target_user %}
+{% set p_lim = account_summary.limits if (g.is_tenant and account_summary) else {} %}
+{% set p_rem = account_summary.remaining_pool if (g.is_tenant and account_summary) else {} %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <a href="{{ url_for('users_page') }}" class="btn btn-sm btn-light border shadow-sm mb-2">
+            <i class="fas fa-arrow-left me-1"></i> {{ _('Back to Accounts & Resellers') }}
+        </a>
+        <div class="small text-muted">
+            {% if is_edit %}
+            Update account tier, panel login, granular reseller quotas, uplink/IOPS overselling, and CPU/RAM burst (+{{ burst_max_percent }}% max).
+            {% else %}
+            Configure a new User, Reseller, Master Reseller, or Alpha Reseller account with resource pools and runtime limits.
+            {% endif %}
+        </div>
+    </div>
+    {% if is_edit %}
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-dark font-monospace">{{ u.home_dir }}</span>
+        {% if u.is_suspended %}
+        <span class="badge bg-danger">SUSPENDED</span>
+        {% else %}
+        <span class="badge bg-success">ACTIVE</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if g.is_tenant and account_summary %}
+<div class="card border shadow-sm mb-4">
+    <div class="card-body py-3 small">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <span class="badge bg-primary me-2">{{ g.role_label }}</span>
+                <strong>Your Available Resource Pool</strong>
+            </div>
+            <div class="d-flex flex-wrap gap-1">
+                <span class="badge {% if account_summary.allow_over_reselling %}bg-warning text-dark{% else %}bg-light text-secondary border{% endif %}">
+                    General Over-Resell: {{ 'ON' if account_summary.allow_over_reselling else 'OFF' }}
+                </span>
+                <span class="badge {% if account_summary.uplink_overselling %}bg-info text-dark{% else %}bg-light text-secondary border{% endif %}">
+                    Uplink Oversell: {{ 'ON' if account_summary.uplink_overselling else 'Divided' }}
+                </span>
+                <span class="badge {% if account_summary.iops_overselling %}bg-info text-dark{% else %}bg-light text-secondary border{% endif %}">
+                    IOPS Oversell: {{ 'ON' if account_summary.iops_overselling else 'Divided' }}
+                </span>
+            </div>
+        </div>
+        <div class="row g-2 text-muted">
+            <div class="col-sm-6 col-lg-3">Disk: <strong>{{ p_rem.quota_limit_mb if p_rem.quota_limit_mb is not none else '∞' }}</strong> / {{ p_lim.quota_limit_mb if p_lim.quota_limit_mb > 0 else '∞' }} MB rem.</div>
+            <div class="col-sm-6 col-lg-3">Traffic: <strong>{{ p_rem.max_traffic_mb if p_rem.max_traffic_mb is not none else '∞' }}</strong> / {{ p_lim.max_traffic_mb if p_lim.max_traffic_mb > 0 else '∞' }} MB rem.</div>
+            <div class="col-sm-6 col-lg-3">Uplink: <strong>{{ p_rem.uplink_limit_kbps if p_rem.uplink_limit_kbps is not none else '∞' }}</strong> / {{ p_lim.uplink_limit_kbps if p_lim.uplink_limit_kbps > 0 else '∞' }} KB/s</div>
+            <div class="col-sm-6 col-lg-3">IOPS: <strong>{{ p_rem.iops_limit if p_rem.iops_limit is not none else '∞' }}</strong> / {{ p_lim.iops_limit if p_lim.iops_limit > 0 else '∞' }}</div>
+            <div class="col-sm-6 col-lg-3">CPU (No Oversell): <strong>{{ p_rem.cpu_limit_percent if p_rem.cpu_limit_percent is not none else '∞' }}</strong> / {{ p_lim.cpu_limit_percent if p_lim.cpu_limit_percent > 0 else '∞' }}%</div>
+            <div class="col-sm-6 col-lg-3">RAM (No Oversell): <strong>{{ p_rem.ram_limit_mb if p_rem.ram_limit_mb is not none else '∞' }}</strong> / {{ p_lim.ram_limit_mb if p_lim.ram_limit_mb > 0 else '∞' }} MB</div>
+            <div class="col-sm-6 col-lg-3">Hosts: <strong>{{ p_rem.max_hosts if p_rem.max_hosts is not none else '∞' }}</strong> / {{ p_lim.max_hosts if p_lim.max_hosts > 0 else '∞' }}</div>
+            <div class="col-sm-6 col-lg-3">DBs / DB Users: <strong>{{ p_rem.max_databases if p_rem.max_databases is not none else '∞' }}</strong> / <strong>{{ p_rem.max_db_users if p_rem.max_db_users is not none else '∞' }}</strong></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<form id="userAccountForm"
+      method="post"
+      data-custom-ajax="1"
+      action="{{ url_for('edit_user', user_id=u.id) if is_edit else url_for('create_user') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div id="userFormError" class="alert alert-danger d-none shadow-sm border-0 mb-4" role="alert"></div>
+
+    <!-- 1. Account Identity & Panel Access -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+            <span><i class="fas fa-id-card text-primary me-2"></i>{{ _('1. Account Identity & Access') }}</span>
+            <span class="badge bg-light text-muted border fw-normal">{{ _('AJAX + CSRF Protected') }}</span>
+        </div>
+        <div class="card-body">
+            {% set cur_pkg_id = (u.package_id if (is_edit and u.package_id) else none) %}
+            {% set init_mode = 'package' if (cur_pkg_id and packages) else 'custom' %}
+            <div class="border rounded p-3 mb-3 bg-light bg-opacity-50" id="resourceModeBox">
+                <div class="fw-bold small text-dark mb-2">
+                    <i class="fas fa-layer-group text-primary me-1"></i>{{ _('Resource Assignment Mode') }}
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <label class="d-flex align-items-start gap-2 border rounded p-2 bg-white h-100" style="cursor:pointer;" for="modePackageRadio">
+                            <input class="form-check-input mt-1" type="radio" name="resource_mode" id="modePackageRadio" value="package" {% if init_mode == 'package' %}checked{% endif %} {% if not packages %}disabled{% endif %}>
+                            <span>
+                                <span class="d-block fw-bold small">{{ _('Hosting Package') }}</span>
+                                <span class="d-block small text-muted">{{ _('Assign a package; tier and limits are enforced from the package.') }}</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="d-flex align-items-start gap-2 border rounded p-2 bg-white h-100" style="cursor:pointer;" for="modeCustomRadio">
+                            <input class="form-check-input mt-1" type="radio" name="resource_mode" id="modeCustomRadio" value="custom" {% if init_mode == 'custom' %}checked{% endif %}>
+                            <span>
+                                <span class="d-block fw-bold small">{{ _('Custom Resources') }}</span>
+                                <span class="d-block small text-muted">{{ _('Manually configure every quota, overselling, and burst limit below.') }}</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                <div id="packageSelectWrap" class="{% if init_mode != 'package' %}d-none{% endif %} mt-2">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-7">
+                            <label class="form-label fw-bold small text-muted mb-1" for="applyPackageSelect">
+                                <i class="fas fa-box-open text-primary me-1"></i>{{ _('Select Hosting Package') }}
+                            </label>
+                            <select name="package_id" id="applyPackageSelect" class="form-select form-select-sm">
+                                <option value="">— {{ _('Choose a package') }} —</option>
+                                {% for p in packages %}
+                                <option value="{{ p.id }}" {% if cur_pkg_id == p.id %}selected{% endif %}>{{ p.name }} ({{ role_labels.get(p.panel_role or 'user', p.panel_role) }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5 small text-muted" id="selectedPackageHint">
+                            {{ _('Tier, access switches, and all limits are applied from the selected package.') }}
+                        </div>
+                    </div>
+                </div>
+                {% if not packages %}
+                <div class="small text-muted mt-1"><i class="fas fa-info-circle me-1"></i>{{ _('No hosting packages created yet. You can create them in Users & Resellers → Packages.') }}</div>
+                {% endif %}
+            </div>
+            <div id="packageLockedNotice" class="alert alert-info py-2 px-3 small mb-3 {% if init_mode != 'package' %}d-none{% endif %}">
+                <i class="fas fa-lock me-1"></i>{{ _('Tier and access switches are locked to the selected Hosting Package, and custom resource steps (2–5) are hidden. Switch to "Custom Resources" to edit them individually.') }}
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-muted">{{ _('Username') }}</label>
+                    {% if is_edit %}
+                    <input type="text" class="form-control bg-light font-monospace" value="{{ u.username }}" disabled>
+                    {% else %}
+                    <input type="text" name="username" class="form-control font-monospace" placeholder="e.g. acme_host" required minlength="2" maxlength="32" pattern="[a-z][a-z0-9_-]*">
+                    <div class="form-text small">Lowercase letters, digits, <code>_</code> or <code>-</code> (starts with letter).</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-muted">{{ _('Account Tier') }}</label>
+                    {% set cur_role = (u.panel_role or 'user') if is_edit else allowed_tiers[0] %}
+                    <select name="panel_role" id="panelRoleSelect" class="form-select">
+                        {% for tier in allowed_tiers %}
+                        <option value="{{ tier }}" {% if cur_role == tier %}selected{% endif %}>{{ role_labels.get(tier, tier) }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small" id="tierHelpText"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold small text-muted">{{ _('Email') }}</label>
+                    <input type="email" name="email" class="form-control" value="{{ (u.email or '') if is_edit else '' }}" placeholder="account@example.com">
+                </div>
+            </div>
+
+            {% if not g.is_tenant and parent_options %}
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-muted">{{ _('Parent Reseller (Optional)') }}</label>
+                    <select name="parent_id" class="form-select">
+                        <option value="">— Direct (Root / Staff Owned) —</option>
+                        {% for po in parent_options %}
+                        <option value="{{ po.id }}" {% if is_edit and u.parent_id == po.id %}selected{% endif %}>
+                            {{ po.username }} ({{ role_labels.get(po.panel_role or 'user', po.panel_role) }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-muted">
+                        {{ _('New SFTP / System Password') if is_edit else _('SFTP / System Password') }}
+                    </label>
+                    <input type="password" name="password" class="form-control"
+                           placeholder="{{ _('Leave blank to keep current password') if is_edit else _('Min 10 chars (letters + numbers)') }}"
+                           {% if not is_edit %}required{% endif %} autocomplete="new-password">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-muted">
+                        {{ _('New Web Panel Password') if is_edit else _('Web Panel Password (Optional)') }}
+                    </label>
+                    <input type="password" name="panel_password" class="form-control"
+                           placeholder="{{ _('Leave blank to keep current panel password') if is_edit else _('Blank = same as SFTP password') }}"
+                           autocomplete="new-password">
+                </div>
+            </div>
+
+            <div class="bg-light border rounded p-3">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="panel_access_enabled" id="panelAccessSwitch"
+                                   {% if (is_edit and u.panel_access_enabled) or (not is_edit) %}checked{% endif %}>
+                            <label class="form-check-label small fw-bold" for="panelAccessSwitch">{{ _('Enable Web Panel Login') }}</label>
+                            <div class="small text-muted">{{ _('Allows signing in to Limristem Web panel.') }}</div>
+                        </div>
+                    </div>
+                    {% if not g.is_tenant or g.user.can_edit_nginx %}
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="can_edit_nginx" id="canEditNginxSwitch"
+                                   {% if is_edit and u.can_edit_nginx %}checked{% endif %}>
+                            <label class="form-check-label small fw-bold" for="canEditNginxSwitch">{{ _('Allow Nginx Config Edit') }}</label>
+                            <div class="small text-muted">{{ _('Sandboxed editor with security validation.') }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if not g.is_tenant or g.user.allow_over_reselling %}
+                    <div class="col-md-4" id="overResellWrap">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="allow_over_reselling" id="overResellSwitch"
+                                   {% if is_edit and u.allow_over_reselling %}checked{% endif %}>
+                            <label class="form-check-label small fw-bold" for="overResellSwitch">{{ _('Allow General Over-Reselling') }}</label>
+                            <div class="small text-muted">{{ _('Applies to Disk, Traffic, Hosts, DBs & Sub-Accounts (Uplink/IOPS are separate below).') }}</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Macro for numeric limit input with explicit Unlimited toggle #}
+    {% macro limit_field(name, label, cur_val, default_val, unit, parent_cap=0, help_text='', col_class='col-md-4') %}
+    {% set has_p_cap = (g.is_tenant and parent_cap and parent_cap > 0) %}
+    {% set is_unlim = (not has_p_cap) and (cur_val == 0) %}
+    <div class="{{ col_class }}">
+        <div class="border rounded p-3 h-100 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label small fw-bold mb-0" for="field_{{ name }}">{{ label }}</label>
+                <div class="form-check form-check-inline m-0">
+                    <input class="form-check-input js-unlim-toggle"
+                           type="checkbox"
+                           name="{{ name }}_unlimited"
+                           id="unlim_{{ name }}"
+                           value="1"
+                           data-target="field_{{ name }}"
+                           data-default="{{ default_val }}"
+                           {% if is_unlim %}checked{% endif %}
+                           {% if has_p_cap %}disabled{% endif %}>
+                    <label class="form-check-label small {% if has_p_cap %}text-muted{% else %}text-primary fw-semibold{% endif %}" for="unlim_{{ name }}">
+                        {{ _('Unlimited') }}
+                    </label>
+                </div>
+            </div>
+            <div class="input-group input-group-sm">
+                <input type="number"
+                       name="{{ name }}"
+                       id="field_{{ name }}"
+                       class="form-control"
+                       min="0"
+                       {% if has_p_cap %}max="{{ parent_cap }}"{% endif %}
+                       value="{{ '' if is_unlim else cur_val }}"
+                       placeholder="{{ 'Unlimited' if is_unlim else default_val }}"
+                       {% if is_unlim %}disabled{% endif %}>
+                {% if unit %}
+                <span class="input-group-text text-muted">{{ unit }}</span>
+                {% endif %}
+            </div>
+            {% if has_p_cap %}
+            <div class="form-text small text-muted">Max allowed by your pool: <strong>{{ parent_cap }}</strong> {{ unit }}</div>
+            {% elif help_text %}
+            <div class="form-text small text-muted">{{ help_text }}</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endmacro %}
+
+    <!-- 2. Sub-Account Tier Limits (Dynamically shown for Reseller / Master / Alpha) -->
+    <div class="card shadow-sm mb-4{% if init_mode == 'package' %} d-none{% endif %}" id="tierLimitsCard">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+            <span><i class="fas fa-sitemap text-info me-2"></i>{{ _('2. Sub-Account Tier Limits') }}</span>
+            <span class="small text-muted">{{ _('Set maximum accounts per tier, or check Unlimited') }}</span>
+        </div>
+        <div class="card-body bg-light bg-opacity-25">
+            <div class="row g-3">
+                <div class="col-md-3 tier-limit-col" data-for-roles="reseller,master_reseller,alpha_reseller">
+                    {% set v_mu = (u.max_users or 0) if is_edit else (0 if not (p_lim.get('max_users') or 0) else [5, p_lim.get('max_users') or 5]|min) %}
+                    {{ limit_field('max_users', 'Max Users', v_mu, 10, 'accts', p_lim.get('max_users', 0), 'Standard User accounts', 'w-100') }}
+                </div>
+                <div class="col-md-3 tier-limit-col" data-for-roles="master_reseller,alpha_reseller">
+                    {% set v_mr = (u.max_resellers or 0) if is_edit else (0 if not (p_lim.get('max_resellers') or 0) else [2, p_lim.get('max_resellers') or 2]|min) %}
+                    {{ limit_field('max_resellers', 'Max Resellers', v_mr, 5, 'accts', p_lim.get('max_resellers', 0), 'Reseller tier accounts', 'w-100') }}
+                </div>
+                <div class="col-md-3 tier-limit-col" data-for-roles="alpha_reseller">
+                    {% set v_mm = (u.max_master_resellers or 0) if is_edit else (0 if not (p_lim.get('max_master_resellers') or 0) else [1, p_lim.get('max_master_resellers') or 1]|min) %}
+                    {{ limit_field('max_master_resellers', 'Max Master Resellers', v_mm, 3, 'accts', p_lim.get('max_master_resellers', 0), 'Master Reseller accounts', 'w-100') }}
+                </div>
+                <div class="col-md-3 tier-limit-col" data-for-roles="alpha_reseller">
+                    {% set v_ma = (u.max_alpha_resellers or 0) if is_edit else (0 if not (p_lim.get('max_alpha_resellers') or 0) else [1, p_lim.get('max_alpha_resellers') or 1]|min) %}
+                    {{ limit_field('max_alpha_resellers', 'Max Alpha Resellers', v_ma, 2, 'accts', p_lim.get('max_alpha_resellers', 0), 'Alpha Reseller accounts', 'w-100') }}
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
+                {% set v_ms = (u.max_sub_users or 0) if is_edit else (0 if not (p_lim.get('max_sub_users') or 0) else [5, p_lim.get('max_sub_users') or 5]|min) %}
+                {{ limit_field('max_sub_users', 'Total Sub-Accounts Cap (Optional Global Cap)', v_ms, 20, 'total', p_lim.get('max_sub_users', 0), 'Leave Unlimited to enforce only the per-tier limits above.', 'col-md-6') }}
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Storage, Traffic, Hosts & Databases -->
+    <div class="card shadow-sm mb-4{% if init_mode == 'package' %} d-none{% endif %}">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+            <span><i class="fas fa-hdd text-success me-2"></i>{{ _('3. Storage, Traffic, Hosts & Databases') }}</span>
+            <span class="small text-muted">{{ _('Disk Space and Monthly Traffic can be set to Unlimited') }}</span>
+        </div>
+        <div class="card-body bg-light bg-opacity-25">
+            <div class="row g-3 mb-3">
+                {% set v_disk = (u.quota_limit_mb or 0) if is_edit else (512 if (p_lim.get('quota_limit_mb') or 0) > 0 else 1024) %}
+                {% if g.is_tenant and (p_lim.get('quota_limit_mb') or 0) > 0 and not is_edit %}{% set v_disk = [512, p_lim.get('quota_limit_mb')]|min %}{% endif %}
+                {{ limit_field('quota_mb', 'Disk Space Quota', v_disk, 1024, 'MB', p_lim.get('quota_limit_mb', 0), 'Total disk space across account & sub-accounts') }}
+
+                {% set v_traf = (u.max_traffic_mb or 0) if is_edit else (p_lim.get('max_traffic_mb') or 0) %}
+                {{ limit_field('max_traffic_mb', 'Monthly Traffic Pool', v_traf, 102400, 'MB', p_lim.get('max_traffic_mb', 0), 'Monthly transfer cap across hosts & sub-accounts') }}
+
+                {% set v_hosts = (u.max_hosts if (is_edit and u.max_hosts is not none) else (5 if not (p_lim.get('max_hosts') or 0) else [5, p_lim.get('max_hosts')]|min)) %}
+                {{ limit_field('max_hosts', 'Max Virtual Hosts', v_hosts, 5, 'hosts', p_lim.get('max_hosts', 0), 'Total hosts allowed') }}
+
+                {% set v_dbs = (u.max_databases if (is_edit and u.max_databases is not none) else (5 if not (p_lim.get('max_databases') or 0) else [5, p_lim.get('max_databases')]|min)) %}
+                {{ limit_field('max_databases', 'Max MySQL Databases', v_dbs, 5, 'DBs', p_lim.get('max_databases', 0), 'Owned MySQL databases') }}
+
+                {% set v_dbu = (u.max_db_users if (is_edit and u.max_db_users is not none) else (5 if not (p_lim.get('max_db_users') or 0) else [5, p_lim.get('max_db_users')]|min)) %}
+                {{ limit_field('max_db_users', 'Max MySQL Users', v_dbu, 5, 'users', p_lim.get('max_db_users', 0), 'Owned MySQL users') }}
+            </div>
+
+            <h6 class="small fw-bold text-uppercase text-muted border-bottom pb-2 mt-4 mb-3">{{ _('Per-Host Upper Ceilings') }}</h6>
+            <div class="row g-3">
+                {% set v_hq = (u.max_host_quota_mb or 0) if is_edit else (p_lim.get('max_host_quota_mb') or 0) %}
+                {{ limit_field('max_host_quota_mb', 'Max Disk / Host', v_hq, 512, 'MB', p_lim.get('max_host_quota_mb', 0), '', 'col-md-3') }}
+
+                {% set v_ht = (u.max_host_traffic_mb or 0) if is_edit else (p_lim.get('max_host_traffic_mb') or 0) %}
+                {{ limit_field('max_host_traffic_mb', 'Max Traffic / Host', v_ht, 51200, 'MB', p_lim.get('max_host_traffic_mb', 0), '', 'col-md-3') }}
+
+                {% set v_hs = (u.max_host_speed_kbps or 0) if is_edit else (p_lim.get('max_host_speed_kbps') or 0) %}
+                {{ limit_field('max_host_speed_kbps', 'Max Speed / Host', v_hs, 2048, 'KB/s', p_lim.get('max_host_speed_kbps', 0), '', 'col-md-3') }}
+
+                <div class="col-md-3">
+                    <div class="border rounded p-3 h-100 bg-white">
+                        <label class="form-label small fw-bold mb-1" for="field_max_host_connections">Max Conns / Host</label>
+                        <div class="input-group input-group-sm">
+                            <input type="number" name="max_host_connections" id="field_max_host_connections" class="form-control"
+                                   min="1" {% if g.is_tenant and (p_lim.get('max_host_connections') or 0) > 0 %}max="{{ p_lim.get('max_host_connections') }}"{% endif %}
+                                   value="{{ (u.max_host_connections or 10) if is_edit else (g.user.max_host_connections if (g.is_tenant and g.user.max_host_connections) else 10) }}">
+                            <span class="input-group-text text-muted">conns</span>
+                        </div>
+                        <div class="form-text small text-muted">Concurrent IP connections</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Uplink & Disk IOPS (Separate Overselling Toggles) -->
+    <div class="card shadow-sm mb-4{% if init_mode == 'package' %} d-none{% endif %}">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+            <span><i class="fas fa-tachometer-alt text-warning me-2"></i>{{ _('4. Uplink & Disk IOPS (Separate Overselling)') }}</span>
+            <span class="badge bg-warning bg-opacity-25 text-dark border border-warning-subtle">{{ _('Single Host/User Never Exceeds Account Cap') }}</span>
+        </div>
+        <div class="card-body bg-light bg-opacity-25">
+            <div class="row g-4">
+                <!-- Uplink Panel -->
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 bg-white h-100">
+                        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-network-wired text-primary me-2"></i>{{ _('Uplink Bandwidth') }}</h6>
+                        <div class="mb-3">
+                            {% set v_up = (u.uplink_limit_kbps or 0) if is_edit else (p_lim.get('uplink_limit_kbps') or 0) %}
+                            {{ limit_field('uplink_limit_kbps', 'Account Uplink Limit', v_up, 10240, 'KB/s', p_lim.get('uplink_limit_kbps', 0), 'Shared uplink capacity for hosts & sub-accounts', 'w-100') }}
+                        </div>
+                        {% if not g.is_tenant or g.user.uplink_overselling %}
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="uplink_overselling" id="uplinkOversellSwitch"
+                                   {% if is_edit and u.uplink_overselling %}checked{% endif %}>
+                            <label class="form-check-label fw-bold small" for="uplinkOversellSwitch">{{ _('Enable Uplink Overselling (Separate)') }}</label>
+                        </div>
+                        {% endif %}
+                        <div id="uplinkPolicyHint" class="alert alert-light border small mb-0 py-2"></div>
+                    </div>
+                </div>
+
+                <!-- IOPS Panel -->
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 bg-white h-100">
+                        <h6 class="fw-bold text-dark mb-3"><i class="fas fa-microchip text-info me-2"></i>{{ _('Disk IOPS & Throughput') }}</h6>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-7">
+                                {% set v_iops = (u.iops_limit or 0) if is_edit else (p_lim.get('iops_limit') or 0) %}
+                                {{ limit_field('iops_limit', 'Account IOPS Limit', v_iops, 1000, 'IOPS', p_lim.get('iops_limit', 0), 'Disk operations per second', 'w-100') }}
+                            </div>
+                            <div class="col-md-5">
+                                {% set v_io = (u.io_limit_mb_s or 0) if is_edit else (p_lim.get('io_limit_mb_s') or 0) %}
+                                {{ limit_field('io_limit', 'I/O MB/s (Strict)', v_io, 50, 'MB/s', p_lim.get('io_limit_mb_s', 0), 'No overselling', 'w-100') }}
+                            </div>
+                        </div>
+                        {% if not g.is_tenant or g.user.iops_overselling %}
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="iops_overselling" id="iopsOversellSwitch"
+                                   {% if is_edit and u.iops_overselling %}checked{% endif %}>
+                            <label class="form-check-label fw-bold small" for="iopsOversellSwitch">{{ _('Enable IOPS Overselling (Separate)') }}</label>
+                        </div>
+                        {% endif %}
+                        <div id="iopsPolicyHint" class="alert alert-light border small mb-0 py-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. CPU & RAM (NO Overselling — Burst Max +30%) -->
+    <div class="card shadow-sm mb-4{% if init_mode == 'package' %} d-none{% endif %}">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+            <span><i class="fas fa-bolt text-danger me-2"></i>{{ _('5. CPU & RAM Limits (Burst Only)') }} — Max +30%</span>
+            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle">{{ _('No Overselling · Runtime Burst') }} (Max +30%)</span>
+        </div>
+        <div class="card-body bg-light bg-opacity-25">
+            <div class="row g-4">
+                <!-- CPU -->
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 bg-white h-100">
+                        <div class="mb-3">
+                            {% set v_cpu = (u.cpu_limit_percent or 0) if is_edit else (p_lim.get('cpu_limit_percent') or 0) %}
+                            {{ limit_field('cpu_limit', 'CPU Limit', v_cpu, 100, '%', p_lim.get('cpu_limit_percent', 0), 'Strict allocation (cannot be oversold across sub-accounts)', 'w-100') }}
+                        </div>
+                        {% if not g.is_tenant or g.user.cpu_burst_enabled %}
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="cpu_burst_enabled" id="cpuBurstSwitch"
+                                   {% if is_edit and u.cpu_burst_enabled %}checked{% endif %}>
+                            <label class="form-check-label fw-bold small" for="cpuBurstSwitch">{{ _('Enable CPU Burst') }} (max +30%)</label>
+                        </div>
+                        {% endif %}
+                        <div id="cpuBurstPreview" class="small text-muted"></div>
+                    </div>
+                </div>
+
+                <!-- RAM -->
+                <div class="col-lg-6">
+                    <div class="border rounded p-3 bg-white h-100">
+                        <div class="mb-3">
+                            {% set v_ram = (u.ram_limit_mb or 0) if is_edit else (p_lim.get('ram_limit_mb') or 0) %}
+                            {{ limit_field('ram_limit', 'RAM Limit', v_ram, 1024, 'MB', p_lim.get('ram_limit_mb', 0), 'Strict allocation (cannot be oversold across sub-accounts)', 'w-100') }}
+                        </div>
+                        {% if not g.is_tenant or g.user.ram_burst_enabled %}
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="ram_burst_enabled" id="ramBurstSwitch"
+                                   {% if is_edit and u.ram_burst_enabled %}checked{% endif %}>
+                            <label class="form-check-label fw-bold small" for="ramBurstSwitch">{{ _('Enable RAM Burst') }} (max +30%)</label>
+                        </div>
+                        {% endif %}
+                        <div id="ramBurstPreview" class="small text-muted"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Submit Bar -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('users_page') }}" class="btn btn-light border">
+                <i class="fas fa-times me-1"></i> {{ _('Cancel') }}
+            </a>
+            <button type="submit" id="userFormSubmitBtn" class="btn btn-primary px-5 fw-bold shadow-sm">
+                <i class="fas fa-save me-2"></i>{{ _('Save Account Changes') if is_edit else _('Create Account') }}
+            </button>
+        </div>
+    </div>
+</form>
+
+<!-- Cascading Rescale Confirmation Modal -->
+<div class="modal fade" id="rescaleConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning bg-opacity-10 border-bottom">
+                <h5 class="modal-title fw-bold text-dark">
+                    <i class="fas fa-exclamation-triangle text-warning me-2"></i>{{ _('Cascading Resource Resize Required') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning border-0 small mb-3" id="rescaleWarningSummary"></div>
+                <p class="small text-muted mb-2">
+                    {{ _('Actual used resources fit within the new limits, so no data will be deleted. However, the following allocated limits on child accounts and/or virtual hosts will be automatically lowered or redistributed:') }}
+                </p>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">{{ _('Target') }}</th>
+                                <th>{{ _('Owner') }}</th>
+                                <th>{{ _('Resource') }}</th>
+                                <th class="text-end">{{ _('Current') }}</th>
+                                <th class="text-center"></th>
+                                <th class="text-end pe-3">{{ _('New Limit') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rescaleChangesTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="button" class="btn btn-warning fw-bold px-4" id="confirmRescaleSubmitBtn">
+                    <i class="fas fa-arrows-alt-v me-1"></i> {{ _('Confirm & Rescale All') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const BURST_FACTOR = 1.30;
+    const PACKAGES_MAP = {{ (packages_json or []) | tojson }};
+    const applyPkgSel = document.getElementById('applyPackageSelect');
+
+    function applyPackagePreset(pkg) {
+        if (!pkg) return;
+        if (roleSelect && pkg.panel_role) {
+            const hasOpt = Array.from(roleSelect.options).some(o => o.value === pkg.panel_role);
+            if (hasOpt) roleSelect.value = pkg.panel_role;
+        }
+        const setSwitch = (id, v) => {
+            const el = document.getElementById(id);
+            if (el && !el.disabled) el.checked = !!v;
+        };
+        setSwitch('panelAccessSwitch', pkg.panel_access_enabled);
+        setSwitch('canEditNginxSwitch', pkg.can_edit_nginx);
+        setSwitch('overResellSwitch', pkg.allow_over_reselling);
+        setSwitch('uplinkOversellSwitch', pkg.uplink_overselling);
+        setSwitch('iopsOversellSwitch', pkg.iops_overselling);
+        setSwitch('cpuBurstSwitch', pkg.cpu_burst_enabled);
+        setSwitch('ramBurstSwitch', pkg.ram_burst_enabled);
+
+        const limitPairs = [
+            ['quota_mb', pkg.quota_mb],
+            ['max_traffic_mb', pkg.max_traffic_mb],
+            ['max_hosts', pkg.max_hosts],
+            ['max_databases', pkg.max_databases],
+            ['max_db_users', pkg.max_db_users],
+            ['max_sub_users', pkg.max_sub_users],
+            ['max_users', pkg.max_users],
+            ['max_resellers', pkg.max_resellers],
+            ['max_master_resellers', pkg.max_master_resellers],
+            ['max_alpha_resellers', pkg.max_alpha_resellers],
+            ['max_host_quota_mb', pkg.max_host_quota_mb],
+            ['max_host_traffic_mb', pkg.max_host_traffic_mb],
+            ['max_host_speed_kbps', pkg.max_host_speed_kbps],
+            ['uplink_limit_kbps', pkg.uplink_limit_kbps],
+            ['iops_limit', pkg.iops_limit],
+            ['io_limit', pkg.io_limit],
+            ['cpu_limit', pkg.cpu_limit],
+            ['ram_limit', pkg.ram_limit],
+        ];
+        limitPairs.forEach(([name, val]) => {
+            const cb = document.getElementById('unlim_' + name);
+            const inp = document.getElementById('field_' + name);
+            const num = parseInt(val || 0, 10) || 0;
+            if (cb && !cb.disabled) {
+                if (num === 0) {
+                    cb.checked = true;
+                    if (inp) { inp.value = ''; inp.placeholder = 'Unlimited'; inp.disabled = true; }
+                } else {
+                    cb.checked = false;
+                    if (inp) { inp.disabled = false; inp.value = String(num); }
+                }
+            } else if (inp && !inp.disabled) {
+                inp.value = String(num);
+            }
+        });
+        const connsEl = document.getElementById('field_max_host_connections');
+        if (connsEl && pkg.max_host_connections) connsEl.value = String(pkg.max_host_connections);
+        updateRoleSections();
+        updateDynamicHints();
+        if (window.LimristemAjax && window.LimristemAjax.showToast) {
+            window.LimristemAjax.showToast({{ _('Package applied:') | tojson }} + ' ' + pkg.name, 'info');
+        }
+    }
+    if (applyPkgSel) {
+        applyPkgSel.addEventListener('change', function () {
+            const id = parseInt(applyPkgSel.value, 10);
+            const pkg = PACKAGES_MAP.find(p => p.id === id);
+            if (pkg) applyPackagePreset(pkg);
+        });
+    }
+
+    // Package vs Custom Resource Mode toggle (visual lock in Package mode; server reads DB package authoritatively)
+    const modePkgRadio = document.getElementById('modePackageRadio');
+    const modeCustomRadio = document.getElementById('modeCustomRadio');
+    const pkgWrap = document.getElementById('packageSelectWrap');
+    const pkgNotice = document.getElementById('packageLockedNotice');
+    const lockedSections = Array.from(document.querySelectorAll('#userAccountForm .card')).slice(1, 5);
+
+    function syncResourceMode() {
+        const isPkg = Boolean(modePkgRadio && modePkgRadio.checked);
+        if (pkgWrap) pkgWrap.classList.toggle('d-none', !isPkg);
+        if (pkgNotice) pkgNotice.classList.toggle('d-none', !isPkg);
+        lockedSections.forEach((sec) => {
+            sec.classList.toggle('d-none', isPkg);
+            sec.inert = isPkg;
+        });
+        if (roleSelect) {
+            roleSelect.style.pointerEvents = isPkg ? 'none' : '';
+            roleSelect.tabIndex = isPkg ? -1 : 0;
+            roleSelect.classList.toggle('bg-light', isPkg);
+        }
+        const panelSw = document.getElementById('panelAccessSwitch');
+        const nginxSw = document.getElementById('canEditNginxSwitch');
+        const overSw = document.getElementById('overResellSwitch');
+        [panelSw, nginxSw, overSw].forEach((sw) => {
+            if (sw) {
+                sw.style.pointerEvents = isPkg ? 'none' : '';
+                sw.tabIndex = isPkg ? -1 : 0;
+            }
+        });
+        if (isPkg && applyPkgSel && applyPkgSel.value) {
+            const pkg = PACKAGES_MAP.find(p => p.id === parseInt(applyPkgSel.value, 10));
+            if (pkg) applyPackagePreset(pkg);
+        } else {
+            updateRoleSections();
+        }
+    }
+    if (modePkgRadio) modePkgRadio.addEventListener('change', syncResourceMode);
+    if (modeCustomRadio) modeCustomRadio.addEventListener('change', syncResourceMode);
+    const roleSelect = document.getElementById('panelRoleSelect');
+    const tierCard = document.getElementById('tierLimitsCard');
+    const overResellWrap = document.getElementById('overResellWrap');
+    const tierHelpText = document.getElementById('tierHelpText');
+
+    const TIER_DESCRIPTIONS = {
+        user: 'End-user account: manages own Virtual Hosts, MySQL databases, and installed apps.',
+        reseller: 'Reseller: can create and manage User accounts within allocated limits.',
+        master_reseller: 'Master Reseller: can create and manage Users and Resellers.',
+        alpha_reseller: 'Alpha Reseller: can create and manage Users, Resellers, Master Resellers, and Alpha Resellers.'
+    };
+
+    function updateRoleSections() {
+        const role = roleSelect ? roleSelect.value : 'user';
+        const isPkg = Boolean(modePkgRadio && modePkgRadio.checked);
+        if (tierHelpText) tierHelpText.textContent = TIER_DESCRIPTIONS[role] || '';
+        const isReseller = role !== 'user';
+        if (tierCard) tierCard.classList.toggle('d-none', isPkg || !isReseller);
+        if (overResellWrap) overResellWrap.classList.toggle('d-none', !isReseller);
+
+        document.querySelectorAll('.tier-limit-col').forEach((col) => {
+            const allowed = (col.dataset.forRoles || '').split(',');
+            col.classList.toggle('d-none', !allowed.includes(role));
+        });
+    }
+
+    // Unlimited checkbox toggles
+    document.querySelectorAll('.js-unlim-toggle').forEach((cb) => {
+        cb.addEventListener('change', () => {
+            const input = document.getElementById(cb.dataset.target);
+            if (!input) return;
+            if (cb.checked) {
+                input.dataset.prevVal = input.value;
+                input.value = '';
+                input.placeholder = 'Unlimited';
+                input.disabled = true;
+            } else {
+                input.disabled = false;
+                const fallback = input.dataset.prevVal && parseInt(input.dataset.prevVal, 10) > 0
+                    ? input.dataset.prevVal
+                    : (cb.dataset.default || '1');
+                input.value = fallback;
+                input.placeholder = cb.dataset.default || '0';
+                input.focus();
+            }
+            updateDynamicHints();
+        });
+    });
+
+    function getNumericValue(name) {
+        const cb = document.getElementById('unlim_' + name);
+        if (cb && cb.checked) return 0;
+        const inp = document.getElementById('field_' + name);
+        return inp ? Math.max(0, parseInt(inp.value || '0', 10) || 0) : 0;
+    }
+
+    function updateDynamicHints() {
+        // Uplink hint
+        const upVal = getNumericValue('uplink_limit_kbps');
+        const upOver = Boolean(document.getElementById('uplinkOversellSwitch')?.checked);
+        const upHint = document.getElementById('uplinkPolicyHint');
+        if (upHint) {
+            if (upVal === 0) {
+                upHint.innerHTML = '<i class="fas fa-infinity text-primary me-1"></i><strong>Unlimited uplink</strong> — no account-level bandwidth ceiling.';
+            } else if (upOver) {
+                upHint.innerHTML = `<i class="fas fa-layer-group text-warning me-1"></i><strong>Overselling ON:</strong> combined hosts/sub-accounts may exceed <strong>${upVal} KB/s</strong>, but NO single host or child account can exceed <strong>${upVal} KB/s</strong>.`;
+            } else {
+                upHint.innerHTML = `<i class="fas fa-divide text-info me-1"></i><strong>Divided Pool:</strong> <strong>${upVal} KB/s</strong> is automatically divided across all hosts and sub-accounts (total never exceeds ${upVal} KB/s).`;
+            }
+        }
+
+        // IOPS hint
+        const iopsVal = getNumericValue('iops_limit');
+        const iopsOver = Boolean(document.getElementById('iopsOversellSwitch')?.checked);
+        const iopsHint = document.getElementById('iopsPolicyHint');
+        if (iopsHint) {
+            if (iopsVal === 0) {
+                iopsHint.innerHTML = '<i class="fas fa-infinity text-primary me-1"></i><strong>Unlimited IOPS</strong> — no account-level IOPS ceiling.';
+            } else if (iopsOver) {
+                iopsHint.innerHTML = `<i class="fas fa-layer-group text-warning me-1"></i><strong>Overselling ON:</strong> combined hosts/sub-accounts may exceed <strong>${iopsVal} IOPS</strong>, but NO single host or child account can exceed <strong>${iopsVal} IOPS</strong>.`;
+            } else {
+                iopsHint.innerHTML = `<i class="fas fa-divide text-info me-1"></i><strong>Divided Pool:</strong> <strong>${iopsVal} IOPS</strong> is automatically divided across all hosts and sub-accounts (total never exceeds ${iopsVal} IOPS).`;
+            }
+        }
+
+        // CPU Burst (+30% max) preview
+        const cpuVal = getNumericValue('cpu_limit');
+        const cpuBurst = Boolean(document.getElementById('cpuBurstSwitch')?.checked);
+        const cpuPrev = document.getElementById('cpuBurstPreview');
+        if (cpuPrev) {
+            if (cpuVal === 0) {
+                cpuPrev.innerHTML = '<span class="badge bg-light text-muted border">Unlimited CPU</span>';
+            } else if (cpuBurst) {
+                const maxBurst = Math.round(cpuVal * BURST_FACTOR * 10) / 10;
+                cpuPrev.innerHTML = `<span class="badge bg-warning text-dark"><i class="fas fa-bolt me-1"></i>Base ${cpuVal}% → Burst Ceiling ${maxBurst}% (+30% max)</span>`;
+            } else {
+                cpuPrev.innerHTML = `<span class="badge bg-secondary bg-opacity-10 text-secondary border">Hard ceiling: ${cpuVal}% (Burst disabled)</span>`;
+            }
+        }
+
+        // RAM Burst (+30% max) preview
+        const ramVal = getNumericValue('ram_limit');
+        const ramBurst = Boolean(document.getElementById('ramBurstSwitch')?.checked);
+        const ramPrev = document.getElementById('ramBurstPreview');
+        if (ramPrev) {
+            if (ramVal === 0) {
+                ramPrev.innerHTML = '<span class="badge bg-light text-muted border">Unlimited RAM</span>';
+            } else if (ramBurst) {
+                const maxBurst = Math.round(ramVal * BURST_FACTOR);
+                ramPrev.innerHTML = `<span class="badge bg-warning text-dark"><i class="fas fa-bolt me-1"></i>Base ${ramVal} MB → Burst Ceiling ${maxBurst} MB (+30% max)</span>`;
+            } else {
+                ramPrev.innerHTML = `<span class="badge bg-secondary bg-opacity-10 text-secondary border">Hard ceiling: ${ramVal} MB (Burst disabled)</span>`;
+            }
+        }
+    }
+
+    if (roleSelect) roleSelect.addEventListener('change', updateRoleSections);
+    ['field_uplink_limit_kbps', 'field_iops_limit', 'field_cpu_limit', 'field_ram_limit'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateDynamicHints);
+    });
+    ['uplinkOversellSwitch', 'iopsOversellSwitch', 'cpuBurstSwitch', 'ramBurstSwitch'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', updateDynamicHints);
+    });
+
+    updateRoleSections();
+    updateDynamicHints();
+    syncResourceMode();
+
+    // Custom AJAX Submit with inline error display + CSRF auto-refresh + Cascading Rescale confirmation modal
+    const form = document.getElementById('userAccountForm');
+    const errBox = document.getElementById('userFormError');
+    const submitBtn = document.getElementById('userFormSubmitBtn');
+    const rescaleModalEl = document.getElementById('rescaleConfirmModal');
+    const rescaleWarnEl = document.getElementById('rescaleWarningSummary');
+    const rescaleTbody = document.getElementById('rescaleChangesTbody');
+    const confirmRescaleBtn = document.getElementById('confirmRescaleSubmitBtn');
+    const rescaleModal = rescaleModalEl ? bootstrap.Modal.getOrCreateInstance(rescaleModalEl) : null;
+
+    function showRescaleModal(data) {
+        if (!rescaleModal || !rescaleTbody || !rescaleWarnEl) {
+            window.LimristemAjax.showToast(data.error || 'Rescale confirmation required.', 'warning');
+            return;
+        }
+        rescaleWarnEl.textContent = data.message || data.error || '';
+        rescaleTbody.textContent = '';
+        (data.changes || []).forEach((c) => {
+            const tr = document.createElement('tr');
+            const tdTarget = document.createElement('td');
+            tdTarget.className = 'ps-3 small fw-semibold';
+            const icon = document.createElement('i');
+            icon.className = c.scope === 'host' ? 'fas fa-globe text-primary me-1' : 'fas fa-user text-info me-1';
+            tdTarget.appendChild(icon);
+            tdTarget.appendChild(document.createTextNode(c.name || ''));
+
+            const tdOwner = document.createElement('td');
+            tdOwner.className = 'small text-muted';
+            tdOwner.textContent = c.owner || '—';
+
+            const tdField = document.createElement('td');
+            tdField.className = 'small';
+            tdField.textContent = c.label || c.field || '';
+
+            const tdOld = document.createElement('td');
+            tdOld.className = 'text-end small text-muted font-monospace';
+            tdOld.textContent = c.old_display || String(c.old);
+
+            const tdArr = document.createElement('td');
+            tdArr.className = 'text-center text-muted small';
+            tdArr.textContent = '→';
+
+            const tdNew = document.createElement('td');
+            tdNew.className = 'text-end pe-3 small fw-bold text-warning-emphasis font-monospace';
+            tdNew.textContent = c.new_display || String(c.new);
+
+            tr.append(tdTarget, tdOwner, tdField, tdOld, tdArr, tdNew);
+            rescaleTbody.appendChild(tr);
+        });
+        rescaleModal.show();
+    }
+
+    async function performUserSubmit(confirmRescale) {
+        errBox.classList.add('d-none');
+        errBox.textContent = '';
+
+        const origHtml = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+        if (confirmRescaleBtn) confirmRescaleBtn.disabled = true;
+
+        try {
+            const fd = new FormData(form);
+            if (confirmRescale) {
+                fd.set('confirm_rescale', '1');
+            }
+            const res = await window.LimristemAjax.fetchWithCsrf(form.action, {
+                method: 'POST',
+                body: fd
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                if (rescaleModal) rescaleModal.hide();
+                window.LimristemAjax.queueToasts([{ category: 'success', text: data.message || 'Account saved successfully.' }]);
+                window.location.href = data.redirect || "{{ url_for('users_page') }}";
+                return;
+            }
+            if (res.status === 409 && data && data.needs_rescale_confirmation) {
+                showRescaleModal(data);
+                return;
+            }
+            if (rescaleModal) rescaleModal.hide();
+            const msg = data.error || data.message || `Save failed (HTTP ${res.status}).`;
+            errBox.textContent = msg;
+            errBox.classList.remove('d-none');
+            errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.LimristemAjax.showToast(msg, 'danger');
+        } catch (err) {
+            if (rescaleModal) rescaleModal.hide();
+            const msg = 'Network error: ' + err;
+            errBox.textContent = msg;
+            errBox.classList.remove('d-none');
+            window.LimristemAjax.showToast(msg, 'danger');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = origHtml;
+            if (confirmRescaleBtn) confirmRescaleBtn.disabled = false;
+        }
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        performUserSubmit(false);
+    });
+    if (confirmRescaleBtn) {
+        confirmRescaleBtn.addEventListener('click', function () {
+            performUserSubmit(true);
+        });
+    }
+});
+</script>
+{% endblock %}

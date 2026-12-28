@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{ request.accept_languages.best_match(['en', 'it', 'fr', 'es', 'de']) or 'en' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ _('Access Denied') }} - Limristem Web</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #fef2f2;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .error-card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(220, 38, 38, 0.1);
+            max-width: 520px;
+            border-top: 4px solid #dc2626;
+        }
+        .icon-box {
+            width: 80px;
+            height: 80px;
+            background: #fee2e2;
+            color: #dc2626;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-card text-center">
+        <div class="icon-box">
+            <i class="fas fa-ban"></i>
+        </div>
+        <h2 class="fw-bold text-danger mb-3">{{ _('Access Denied') }}</h2>
+        <p class="text-muted mb-3">
+            {{ _('Your IP address') }} (<strong class="font-monospace">{{ ip }}</strong>) {{ _('has been blocked from accessing this panel.') }}
+        </p>
+        <div class="alert alert-danger bg-danger bg-opacity-10 border-0 text-danger text-start small mb-3">
+            <div class="mb-1">
+                <i class="fas fa-info-circle me-2"></i><strong>{{ _('Reason:') }}</strong>
+                <span>{{ reason or _('Excessive failed login attempts') }}</span>
+            </div>
+            <div>
+                <i class="fas fa-clock me-2"></i>
+                {% if is_permanent %}
+                <strong>{{ _('Duration:') }}</strong> {{ _('Permanent') }}
+                {% else %}
+                <strong>{{ _('Expires:') }}</strong> <code>{{ expires_at or '—' }}</code>
+                {% if remaining_label %} ({{ remaining_label }} {{ _('left') }}){% endif %}
+                {% endif %}
+            </div>
+        </div>
+        <p class="small text-muted mt-4 mb-0">
+            {{ _('Security by') }} <strong>Limristem Web</strong>
+        </p>
+    </div>
+</body>
+</html>
